@@ -1562,7 +1562,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return l.length ? cmHtml(id).replace(/<div class="cm done">[\s\S]*?<\/div><\/div>/g, '') : '';
   }; // Room Complete is automatic: saved for the sheet's Complete column whenever it changes.
   var syncReady = function syncReady() {
-    if (!db || !dbOk || !gotT || !gotR || qn) return;
+    if (!db || !gotT || !gotR || qn) return;
     D.rooms.forEach(function (b) {
       var r = R[b.id];
       if (!r || rdyBusy[r.id]) return;
