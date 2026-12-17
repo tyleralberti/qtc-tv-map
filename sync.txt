@@ -128,8 +128,48 @@ function syncNow() {
       seen[id] = mark;
     });
     P.setProperty('SEEN', JSON.stringify(seen));
+    n += sheetWins_(ss, base, rows, seen);
+    P.setProperty('SEEN', JSON.stringify(seen));
     return n;
   } finally { lock.releaseLock(); }
+}
+
+// The sheet is the primary. Any TV where the app disagrees with the sheet is set to the sheet's values.
+function sheetWins_(ss, base, rows, seen) {
+  var docs = {}, n = 0, done = {};
+  rows.forEach(function (r) { docs[r.path.split('/').pop()] = r.data || {}; });
+  var list = Object.keys(base).map(function (k) { return base[k]; });
+  Object.keys(TABS).forEach(function (k) {
+    var size = Number(k), sh = ss.getSheetByName(TABS[k]); if (!sh) return;
+    var c = cols_(sh), last = sh.getLastRow(); if (last < 4 || !c.ser) return;
+    var all = sh.getRange(4, 1, last - 3, sh.getLastColumn()).getValues();
+    var mine = list.filter(function (t) { return Number(t.size) === size; });
+    all.forEach(function (v, i) {
+      var row = i + 4, g = function (f) { return c[f] ? v[c[f] - 1] : null; };
+      var ser = String(g('ser') == null ? '' : g('ser')).trim(), ns = norm_(ser);
+      var b = mine.filter(function (t) { return t.row === row && norm_(t.serial) === ns; })[0]
+           || (ns ? mine.filter(function (t) { return norm_(t.serial) === ns; })[0] : null)
+           || mine.filter(function (t) { return t.row === row && !t.serial; })[0];
+      if (!b || done[b.id]) return; done[b.id] = 1;
+      var d = docs[b.id], s = b.s || {}, cur = function (f) { return d && (f in d) ? !!d[f] : !!s[f]; };
+      var hd = g('hdmi') === true, sheet = {del: g('del') === true, inst: g('inst') === true, ddel: g('ddel') === true, dinst: g('dinst') === true, hdmi: hd};
+      var dec = String(g('dec') == null ? '' : g('dec')).trim();
+      var appDec = d && ('dec' in d) ? String(d.dec || '') : (b.dec || '');
+      var appSer = d && d.ser ? d.ser : b.serial;
+      var diff = ['del', 'inst', 'ddel', 'dinst', 'hdmi'].some(function (f) { return cur(f) !== sheet[f]; })
+              || norm_(dec) !== norm_(appDec) || (ns && ns !== norm_(appSer));
+      if (!diff) return;
+      var path = COL + '/' + b.id;
+      if (d) { var now = rpc_('qtc_get', {p_pass: pass_(), p_path: path}) || {}; if ((now.at || '') !== (d.at || '')) return; }
+      var doc = {del: sheet.del, inst: sheet.inst, ddel: sheet.ddel, dinst: sheet.dinst, hdmi: hd,
+        hdel: c.hdel ? g('hdel') === true : hd, dec: dec, ser: ser || b.serial,
+        room: (d && d.room) || b.room, size: String(size), serial: ser || b.serial,
+        at: new Date().toISOString(), by: 'Sheet'};
+      rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
+      seen[b.id] = doc.at + '|Sheet'; n++;
+    });
+  });
+  return n;
 }
 
 // Runs when someone edits the sheet. Sends that row to the app.
