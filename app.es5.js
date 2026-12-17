@@ -1096,7 +1096,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       pd = pc(dl + ddlT),
       pi = pc(inn + dok);
     $('prog').innerHTML = "<div class=\"pb\"><span>Delivered <b>".concat(pd, "%</b></span><i><u style=\"width:").concat(pd, "%\"></u></i></div><div class=\"pb\"><span>Installed <b>").concat(pi, "%</b></span><i><u style=\"width:").concat(pi, "%\"></u></i></div>");
-    $('stats').innerHTML = "<span><b>".concat(dl, "/").concat(need, "</b> delivered</span><span><b>").concat(inn, "/").concat(need, "</b> installed</span><span><b>").concat(dok, "/").concat(dn, "</b> decoders</span><span><b>").concat(c('g'), "</b> complete</span><span><b>").concat(c('o'), "</b> part</span><span><b>").concat(c('r'), "</b> empty</span>") + (qn ? "<span class=\"qn\">".concat(qn, " waiting for signal</span>") : '') + (dbOk || qn ? '' : '<span class="small" style="color:#fff;opacity:.8">' + (navigator.onLine === false ? 'No signal. Changes wait on this phone' : 'Saving off') + '</span>');
+    var sb = function sb(k, h) {
+      return "<button type=\"button\" class=\"sf".concat(SF === k ? ' on' : '', "\" data-sf=\"").concat(k, "\" aria-pressed=\"").concat(SF === k, "\">").concat(h, "</button>");
+    };
+    $('stats').innerHTML = sb('del', "<b>".concat(dl, "/").concat(need, "</b> TVs delivered")) + sb('inst', "<b>".concat(inn, "/").concat(need, "</b> TVs installed")) + sb('dec', "<b>".concat(dok, "/").concat(dn, "</b> decoders installed")) + sb('g', "<b>".concat(c('g'), "</b> complete")) + sb('o', "<b>".concat(c('o'), "</b> part")) + sb('r', "<b>".concat(c('r'), "</b> empty")) + (SF ? '<button type="button" class="sf clr" data-sf="">Clear filter</button>' : '') + (qn ? "<span class=\"qn\">".concat(qn, " waiting for signal</span>") : '') + (dbOk || qn ? '' : '<span class="small" style="color:#fff;opacity:.8">' + (navigator.onLine === false ? 'No signal. Changes wait on this phone' : 'Saving off') + '</span>');
     drawMap('m-l1', HL1);
     drawMap('m-site', HSITE);
     mapFind(false);
@@ -1387,7 +1390,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var tvh = tq.length ? "<h2>TVs ".concat(tq.length, "</h2><div class=\"list\">").concat(tq.slice(0, 40).map(tvRes).join(''), "</div>") : '';
     $('roomlist').innerHTML = areas.map(function (a) {
       var rs = D.rooms.filter(function (r) {
-        return r.area === a && (!q || norm(r.name).includes(q) || T.some(function (t) {
+        return r.area === a && sfOk(R[r.id]) && (!q || norm(r.name).includes(q) || T.some(function (t) {
           return t.room === r.id && (norm(t.serial).includes(q) || norm(t.box).includes(q) || norm(t.decoder).includes(q) || norm(t.ser).includes(q) || norm(t.dec).includes(q));
         }));
       });
@@ -3541,6 +3544,15 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return "years/".concat(Y, "/").concat(c);
   };
   var T = [];
+  var SF = '';
+  var sfOk = function sfOk(r) {
+    if (!SF) return true;
+    var s = roomStat(r);
+    if (SF === 'del') return s.dl < s.need;
+    if (SF === 'inst') return s.ok < s.need;
+    if (SF === 'dec') return s.dok < s.dn;
+    return s.st === SF;
+  };
   var sum = function sum(o) {
     return Object.values(o || {}).reduce(function (a, b) {
       return a + (+b || 0);
@@ -3758,6 +3770,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (dl) return delScan(dl.dataset.del);
   });
   document.addEventListener('click', function (e) {
+    var sfb = e.target.closest('#stats [data-sf]');
+    if (sfb) {
+      var k = sfb.dataset.sf;
+      SF = SF === k || !k ? '' : k;
+      if (SF) setView('rooms');
+      render();
+      return;
+    }
     var fd = e.target.closest('#roomlist [data-found]');
     if (fd) return setFound(fd.dataset.found);
     var r = e.target.closest('#roomlist [data-r],#issuelist [data-r],#loglist [data-r],#leftlist [data-r],#stocklist [data-r]');
