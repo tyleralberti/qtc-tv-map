@@ -233,7 +233,7 @@ function fcols_(sh) {
     else if (a.indexOf('tv delivered') === 0) c.del = n;
     else if (a.indexOf('tv installed') === 0) c.inst = n;
     else if (a.indexOf('decoders delivered') === 0) c.ddel = n;
-    else if (a.indexOf('room complete') === 0) c.done = n;
+    else if (a === 'complete' || a.indexOf('room complete') === 0) c.done = n;
     else if (a === 'installed' && !c.din) c.din = n;
     else if (a === 'to install') c.dtodo = n;
     if (b === 'notes' && !c.note) c.note = n;
@@ -243,24 +243,26 @@ function fcols_(sh) {
   return c;
 }
 
-// One time: back up the tab, add Room Complete, and turn the three tick columns into counts.
+// One time: back up the tab, add one Complete tick column, and remove TV Delivered, TV Installed and Decoders Delivered.
 function setupFront_(ss, sh) {
   setup65_(ss, sh);
   var c = fcols_(sh);
-  if (c.done) return c;
+  if (c.done && !c.del && !c.inst && !c.ddel) return c;
   if (!ss.getSheetByName(BACKUP)) sh.copyTo(ss).setName(BACKUP);
-  var at = c.ddel || c.inst || c.del;
-  sh.insertColumnAfter(at);
-  var col = at + 1, last = lastRoomRow_(sh, c);
-  sh.getRange(3, col).setValue('Room Complete').setFontWeight('bold').setWrap(true);
-  if (last >= 4) {
-    sh.getRange(4, col, last - 3, 1).insertCheckboxes();
-    [c.del, c.inst, c.ddel].forEach(function (k) {
-      if (!k) return;
-      var r = sh.getRange(4, k, last - 3, 1);
-      r.clearDataValidations(); r.clearContent(); r.setNumberFormat('@').setHorizontalAlignment('center');
-    });
-  }
+  var last = lastRoomRow_(sh, c);
+  if (!c.done) {
+    var at = c.ddel || c.inst || c.del || Math.max.apply(null, c.plan);
+    sh.insertColumnAfter(at);
+    var col = at + 1;
+    sh.getRange(3, col).setValue('Complete').setFontWeight('bold').setWrap(true);
+    if (last >= 4) {
+      var r = sh.getRange(4, col, last - 3, 1);
+      r.clearDataValidations(); r.clearContent(); r.insertCheckboxes();
+    }
+  } else sh.getRange(3, c.done).setValue('Complete');
+  c = fcols_(sh);
+  [c.del, c.inst, c.ddel].filter(function (k) { return k; }).sort(function (a, b) { return b - a; })
+    .forEach(function (k) { sh.deleteColumn(k); });
   return fcols_(sh);
 }
 function lastRoomRow_(sh, c) {
@@ -281,7 +283,7 @@ function frontMap_(sh, c, base) {
 // Counts like 2/3 for each room, worked out from the TV ticks.
 function counts_(ss, base, rows) {
   var sh = ss.getSheetByName(FRONT); if (!sh) return;
-  var c = fcols_(sh); if (!c.done) return;
+  var c = fcols_(sh); if (!c.done || !(c.del || c.inst || c.ddel)) return;
   var docs = {}; rows.forEach(function (r) { docs[r.path.split('/').pop()] = r.data || {}; });
   var tv = {}, add = function (room, t) { (tv[room] = tv[room] || []).push(t); };
   tvList_(base).forEach(function (b) {

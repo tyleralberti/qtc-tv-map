@@ -1091,6 +1091,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     $('stats').innerHTML = "<span><b>".concat(dl, "/").concat(need, "</b> delivered</span><span><b>").concat(inn, "/").concat(need, "</b> installed</span><span><b>").concat(dok, "/").concat(dn, "</b> decoders</span><span><b>").concat(c('g'), "</b> complete</span><span><b>").concat(c('o'), "</b> part</span><span><b>").concat(c('r'), "</b> empty</span>") + (qn ? "<span class=\"qn\">".concat(qn, " waiting for signal</span>") : '') + (dbOk || qn ? '' : '<span class="small" style="color:#fff;opacity:.8">' + (navigator.onLine === false ? 'No signal. Changes wait on this phone' : 'Saving off') + '</span>');
     drawMap('m-l1', HL1);
     drawMap('m-site', HSITE);
+    mapFind(false);
     drawRooms();
     drawIssues();
     drawLeft();
@@ -1142,11 +1143,86 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           return openPlain(h.n);
         };
       }
+      b.dataset.r = h.r || '';
+      b.dataset.a = h.a || '';
       b.innerHTML = "<span>".concat(esc(lab), "</span>") + (cm ? '<i class="bell" aria-label="Open comment"></i>' : '');
       b.setAttribute('aria-label', h.n + (h.r && R[h.r] ? ', ' + ST[roomStat(R[h.r]).st] : ''));
       b.title = h.n;
       m.appendChild(b);
     });
+  };
+  var mRooms = function mRooms(q) {
+    if (q.length < 2) return [];
+    var ids = D.rooms.filter(function (r) {
+      return norm(r.name).includes(q);
+    }).map(function (r) {
+      return r.id;
+    });
+    if (q.length >= 3) T.forEach(function (t) {
+      if (t.room && !ids.includes(t.room) && (norm(t.ser).includes(q) || norm(t.serial).includes(q))) ids.push(t.room);
+    });
+    return ids;
+  };
+  var hsHit = function hsHit(b, ids, q) {
+    if (b.dataset.r) return ids.includes(b.dataset.r);
+    if (b.dataset.a) return ids.some(function (i) {
+      return R[i] && R[i].area === b.dataset.a;
+    });
+    return norm(b.title).includes(q);
+  };
+  var mapWhere = function mapWhere(id) {
+    if (HL1.some(function (h) {
+      return h.r === id;
+    })) return 'l1';
+    var r = R[id];
+    if (HSITE.some(function (h) {
+      return h.r === id || r && h.a && h.a === r.area;
+    })) return 'site';
+    return '';
+  };
+  var mapCenter = function mapCenter(m, b) {
+    var mp = $('m-' + m),
+      w = mp.parentElement;
+    if (zoom[m] < 2) {
+      zoom[m] = 2;
+      mp.style.width = '200%';
+    }
+    setTimeout(function () {
+      w.scrollLeft = Math.max(0, b.offsetLeft + b.offsetWidth / 2 - w.clientWidth / 2);
+      var y = b.getBoundingClientRect().top + (window.pageYOffset || 0) - (window.innerHeight || 600) / 2;
+      window.scrollTo(0, Math.max(0, y));
+    }, 60);
+  };
+  var mapFind = function mapFind(center, only) {
+    var q = norm($('q').value),
+      ids = mRooms(q),
+      on = q.length >= 2;
+    ['l1', 'site'].forEach(function (m) {
+      var mp = $('m-' + m);
+      mp.classList.toggle('q', on);
+      mp.querySelectorAll('.hs').forEach(function (b) {
+        return b.classList.toggle('hit', on && hsHit(b, only ? [only] : ids, only ? '#' : q));
+      });
+    });
+    var box = $('mhits');
+    if (!box) return;
+    var k = view === 'l1' || view === 'site' ? view : '';
+    if (!on || !k) {
+      box.innerHTML = '';
+      return;
+    }
+    var nm = {
+      l1: 'Level 1',
+      site: 'Site'
+    };
+    box.innerHTML = ids.length ? ids.slice(0, 6).map(function (id) {
+      var w = mapWhere(id);
+      return "<button class=\"row\" data-mgo=\"".concat(esc(w + '|' + id), "\"><span class=\"nm\">").concat(esc(R[id] ? R[id].name : id), "</span><span class=\"pill").concat(w === k ? ' ok' : '', "\">").concat(w ? nm[w] : 'Not on map', "</span></button>");
+    }).join('') + (ids.length > 6 ? "<p class=\"small\">".concat(ids.length - 6, " more in Rooms</p>") : '') : '<p class="small">No room matches</p>';
+    if (center) {
+      var b = $('m-' + k).querySelector('.hs.hit');
+      if (b) mapCenter(k, b);
+    }
   };
   var needTxt = function needTxt(r) {
     return SZ.filter(function (s) {
@@ -1161,9 +1237,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var p = r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill ".concat(s.st === 'g' ? 'ok' : s.st === 'o' ? 'warn' : 'bad', "\">").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : "<span class=\"pill\">".concat(s.tv.length, "</span>");
     return "<button class=\"row\" data-r=\"".concat(esc(r.id), "\"><span class=\"dot ").concat(s.st, "\" title=\"").concat(ST[s.st], "\"></span><span class=\"nm\">").concat(esc(r.name)).concat(s.iss ? ' !' : '').concat(s.cm ? " <i class=\"cmd\" aria-label=\"".concat(s.cm, " open comments\"></i>") : '', "<span class=\"sub\">").concat(esc(needTxt(r) || 'No TVs needed'), "</span></span>").concat(p, "</button>");
   };
-  var tvSum = function tvSum(t) {
-    var o = openTv.has(t.id);
-    return "<div class=\"tvc\"><button class=\"row tvsum\" data-tvopen=\"".concat(esc(t.id), "\"><span class=\"pill\">").concat(t.size ? t.size + '"' : '?', "</span><span class=\"nm ser\">").concat(esc(t.ser || t.serial || 'No serial'), "</span><span class=\"small\">").concat(o ? 'Hide' : 'Show', "</span></button>").concat(o ? tvHtml(t) : '', "</div>");
+  var tvSum = function tvSum(t, room) {
+    if (tvIsOpen(t, room)) return tvHtml(t, true);
+    var d = tvDone(t);
+    return "<div class=\"tvc\"><button class=\"row tvsum\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"false\"><span class=\"arr\">\u25B8</span><span class=\"pill\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '', "<span class=\"nm ser\">").concat(esc(t.ser || t.serial || 'No serial'), "</span>").concat(d ? '<span class="pill ok">Done</span>' : '', "</button></div>");
   };
   var listed = function listed() {
     return T.filter(function (t) {
@@ -1316,7 +1393,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       }).join(''), "</div>");
     }).join('');
   };
-  var tvHtml = function tvHtml(t) {
+  var tvHtml = function tvHtml(t, arrow) {
     var fl = t.flags.map(function (f) {
       return !FL[f] ? '' : f === 'dup' ? "<button class=\"flag bad\" data-dup=\"".concat(esc(t.id), "\">").concat(FL[f][0], " \u203A</button>") : "<span class=\"flag ".concat(FL[f][1], "\">").concat(FL[f][0], "</span>");
     }).join(' ');
@@ -1330,7 +1407,16 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         k = _ref8[0];
       return 'No ' + k;
     }).join(', ') : '';
-    return "<div class=\"tv\"><div class=\"top\"><span class=\"sz\">".concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '').concat(t.spot && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl, "</div>").concat(dupOpen === t.id ? dupHtml(t) : '', "\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV ").concat(t.no || '', " Serial number</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'TV Delivered')).concat(CK(t, 'inst', 'TV Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder ").concat(t.no || '', " S/N</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder S/N\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Decoder Delivered')).concat(CK(t, 'dinst', 'Decoder Installed'), "</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Decoder HDMI Installed'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n ").concat(slots(t)).concat(R[t.room] ? photoHtml(R[t.room], false, t.id) : '').concat(tvCm(t), "</div>");
+    return "<div class=\"tv\"><div class=\"top\">".concat(arrow ? "<button class=\"arr ab\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"true\" aria-label=\"Close this TV\">\u25BE</button>") : '', "<span class=\"sz\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '').concat(t.spot && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl, "</div>").concat(dupOpen === t.id ? dupHtml(t) : '', "\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV ").concat(t.no || '', " Serial number</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'TV Delivered')).concat(CK(t, 'inst', 'TV Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder ").concat(t.no || '', " S/N</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder S/N\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Decoder Delivered')).concat(CK(t, 'dinst', 'Decoder Installed'), "</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Decoder HDMI Installed'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n ").concat(slots(t)).concat(R[t.room] ? photoHtml(R[t.room], false, t.id) : '').concat(tvCm(t), "</div>");
+  };
+  var tvToggle = function tvToggle(k) {
+    var t = T.find(function (x) {
+      return x.id === k;
+    });
+    tvc[k] = t && tvIsOpen(t, cur) ? 0 : 1;
+    try {
+      localStorage.setItem('qtc-tvc', JSON.stringify(tvc));
+    } catch (e) {}
   };
   var dupHtml = function dupHtml(t) {
     var k = nser(t.ser || t.serial);
@@ -1426,10 +1512,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return r.need[z];
     }).map(function (z) {
       return "<span class=\"pill\">".concat(z, "\" x").concat(r.need[z], "</span>");
-    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n ").concat(r.perm ? '' : "<label class=\"ck2 rc".concat(r.ready ? ' on' : '', "\"><input type=\"checkbox\" data-rdone=\"").concat(esc(id), "\" ").concat(r.ready ? 'checked' : '', "> Room Complete</label>"), "\n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button></div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(_toConsumableArray(s.tv).sort(function (a, b) {
+    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n ").concat(r.perm ? '' : "<label class=\"ck2 rc".concat(r.ready ? ' on' : '', "\"><input type=\"checkbox\" data-rdone=\"").concat(esc(id), "\" ").concat(r.ready ? 'checked' : '', "> Complete</label>"), "\n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button></div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(_toConsumableArray(s.tv).sort(function (a, b) {
       return (a.no || 99) - (b.no || 99);
     }).map(function (t) {
-      return COLL.includes(id) ? tvSum(t) : tvHtml(t);
+      return tvSum(t, id);
     }).join('') || '<p class="small">No TVs logged for this room</p>', "\n <h2>General shots ").concat(photosOf(id).filter(function (p) {
       return !p.tv;
     }).length, "</h2>").concat(photoHtml(r, false, null)).concat(assets ? "<button class=\"btn\" style=\"width:100%\" data-gen=\"".concat(esc(id), "\">Add shots</button>") : '', "\n <h2>Notes</h2>").concat(roomNotes(r)).concat(legacyCm(id), "\n <div class=\"cmw\"><textarea class=\"in cmtx\" id=\"rn-txt\" rows=\"2\" placeholder=\"Add a note\"></textarea><button class=\"btn\" data-rnadd=\"").concat(esc(id), "\">Post</button></div>"), quiet);
@@ -1775,6 +1861,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   }();
   var setView = function setView(v) {
     view = v;
+    $('qbar').hidden = !['l1', 'site', 'rooms'].includes(v);
     document.querySelectorAll('nav button').forEach(function (b) {
       return b.setAttribute('aria-selected', b.dataset.v === v);
     });
@@ -2260,7 +2347,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               if ((+(r.dec || {})[k] || 0) !== dec[k]) ch.push([l, +(r.dec || {})[k] || 0, dec[k]]);
             });
             if ((r.note || '') !== note) ch.push(['Notes', r.note || '', note]);
-            if (r.ready !== ready) ch.push(['Room Complete', r.ready ? 'Yes' : 'No', ready ? 'Yes' : 'No']);
+            if (r.ready !== ready) ch.push(['Complete', r.ready ? 'Yes' : 'No', ready ? 'Yes' : 'No']);
             if (ch.length) {
               _context19.n = 2;
               break;
@@ -3262,8 +3349,19 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     65: "TV 65\u201D",
     75: "TCL TV 75\u201D"
   };
-  var openTv = new Set(),
-    stk = {};
+  var stk = {},
+    tvc = {};
+  try {
+    tvc = JSON.parse(localStorage.getItem('qtc-tvc') || '{}') || {};
+  } catch (e) {
+    tvc = {};
+  }
+  var tvDone = function tvDone(t) {
+    return !!(t.del && t.inst && t.ddel && t.dinst && t.hdel);
+  };
+  var tvIsOpen = function tvIsOpen(t, room) {
+    return t.id in tvc ? !!tvc[t.id] : !COLL.includes(room) && !tvDone(t);
+  };
   var nser = function nser(x) {
     return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   };
@@ -3292,7 +3390,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       var r = R[rc.dataset.rdone];
       if (r) setRoom(r.id, {
         ready: rc.checked
-      }, 'Room Complete', r.ready ? 'Yes' : 'No', rc.checked ? 'Yes' : 'No');
+      }, 'Complete', r.ready ? 'Yes' : 'No', rc.checked ? 'Yes' : 'No');
     }
   });
   var QM = 'Saved on this phone. It sends when signal is back.';
@@ -3377,8 +3475,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }
     var to = e.target.closest('[data-tvopen]');
     if (to) {
-      var k = to.dataset.tvopen;
-      openTv.has(k) ? openTv.delete(k) : openTv.add(k);
+      tvToggle(to.dataset.tvopen);
       return openRoom(cur, true);
     }
     var du = e.target.closest('[data-dup]');
@@ -3435,8 +3532,22 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   });
   document.querySelectorAll('nav button').forEach(function (b) {
     return b.onclick = function () {
-      return setView(b.dataset.v);
+      setView(b.dataset.v);
+      if ($('q').value) mapFind(true);
     };
+  });
+  $('mhits').addEventListener('click', function (e) {
+    var g = e.target.closest('[data-mgo]');
+    if (!g) return;
+    var _g$dataset$mgo$split = g.dataset.mgo.split('|'),
+      _g$dataset$mgo$split2 = _slicedToArray(_g$dataset$mgo$split, 2),
+      w = _g$dataset$mgo$split2[0],
+      id = _g$dataset$mgo$split2[1];
+    if (!w) return openRoom(id);
+    setView(w);
+    mapFind(false, id);
+    var b = $('m-' + w).querySelector('.hs.hit');
+    if (b) mapCenter(w, b);
   });
   document.querySelectorAll('[data-z]').forEach(function (b) {
     return b.onclick = function () {
@@ -3445,7 +3556,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       $('m-' + k).style.width = zoom[k] * 100 + '%';
     };
   });
-  $('q').addEventListener('input', drawRooms);
+  $('q').addEventListener('input', function () {
+    drawRooms();
+    mapFind(true);
+  });
   // what's left
   var AO = ['Level 1', 'Level 2', 'Level 3', 'Podium', 'Front Entry', 'Grass Easement', 'Clay Courts', 'Venue Car Park', 'Event'];
   var aRank = function aRank(a) {
