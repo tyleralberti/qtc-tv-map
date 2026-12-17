@@ -903,6 +903,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         comment: ''
       });
     });
+    for (var i = out.length - 1; i >= 0; i--) {
+      var m = mrg[out[i].id];
+      if (m && m.into && m.into !== out[i].id) out.splice(i, 1);
+    }
     D.rooms.forEach(function (b) {
       var r = R[b.id];
       if (!r) return;
@@ -911,8 +915,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         var have = out.filter(function (t) {
           return t.room === r.id && String(t.size) === z && !t.flags.includes('notv');
         }).length;
-        for (var i = have; i < n; i++) out.push({
-          id: "slot-".concat(r.id, "-").concat(z, "-").concat(i + 1),
+        for (var _i = have; _i < n; _i++) out.push({
+          id: "slot-".concat(r.id, "-").concat(z, "-").concat(_i + 1),
           size: +z,
           serial: '',
           box: '',
@@ -1545,7 +1549,258 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       localStorage.setItem('qtc-tvc', JSON.stringify(tvc));
     } catch (e) {}
   };
+  var mrgScore = function mrgScore(t) {
+    return (t.flags.includes('notv') ? -10 : 0) + ['del', 'inst', 'ddel', 'dinst', 'hdmi', 'hdel'].filter(function (f) {
+      return t[f];
+    }).length + (t.dec ? 1 : 0) + photosOf(t.room).filter(function (p) {
+      return p.tv === t.id;
+    }).length;
+  };
+  var mrgPlan = function mrgPlan() {
+    var a = T.find(function (t) {
+        return t.id === mrgAsk.a;
+      }),
+      b = T.find(function (t) {
+        return t.id === mrgAsk.b;
+      });
+    if (!a || !b) return null;
+    var k = a,
+      g = b;
+    if (mrgAsk.keep ? mrgAsk.keep === b.id : mrgScore(b) > mrgScore(a)) {
+      k = b;
+      g = a;
+    }
+    var ka = k.acc || {},
+      ga = g.acc || {};
+    var decs = [k.dec, g.dec].map(function (x) {
+      return String(x || '').trim();
+    }).filter(function (x, i, l) {
+      return x && l.indexOf(x) === i;
+    });
+    var km = ka.feet ? 'feet' : ka.bracket ? 'bracket' : '',
+      gm = ga.feet ? 'feet' : ga.bracket ? 'bracket' : '';
+    var mounts = [km, gm].filter(function (x, i, l) {
+      return x && l.indexOf(x) === i;
+    });
+    return {
+      k: k,
+      g: g,
+      decs: decs,
+      mounts: mounts,
+      dec: decs.length > 1 ? mrgAsk.dec || '' : decs[0] || '',
+      mount: mounts.length > 1 ? mrgAsk.mount || '' : mounts[0] || ''
+    };
+  };
+  var mrgHtml = function mrgHtml() {
+    var p = mrgPlan();
+    if (!p) {
+      mrgAsk = null;
+      return '';
+    }
+    var opt = function opt(f, v, lb) {
+      return "<button type=\"button\" class=\"".concat((f === 'dec' ? p.dec : p.mount) === v ? 'on' : '', "\" data-mrgopt=\"").concat(f, "|").concat(esc(v), "\">").concat(esc(lb), "</button>");
+    };
+    var ready = (p.decs.length < 2 || p.dec) && (p.mounts.length < 2 || p.mount);
+    return "<div class=\"dupw mrgw\"><div class=\"th3\">Merge into one TV</div><div class=\"dupr\"><span>Keep <b>".concat(esc(tvLbl(p.k)), "</b>, remove ").concat(esc(tvLbl(p.g)), "</span><button class=\"btn sm\" data-mrgswap=\"1\">Swap</button></div>") + (p.decs.length > 1 ? "<div class=\"small\">Decoder</div><div class=\"seg mseg\">".concat(p.decs.map(function (d) {
+      return opt('dec', d, d);
+    }).join(''), "</div>") : '') + (p.mounts.length > 1 ? "<div class=\"small\">Mount</div><div class=\"seg mseg\">".concat(p.mounts.map(function (m) {
+      return opt('mount', m, m === 'feet' ? 'Feet' : 'Bracket');
+    }).join(''), "</div>") : '') + "<div class=\"small\">Ticks, photos and comments all move to ".concat(esc(tvLbl(p.k)), ". ").concat(esc(tvLbl(p.g)), " stays in the Sheet, marked Merged.</div><div class=\"dupb\"><button class=\"btn sm\" data-mrgno=\"1\">Cancel</button><button class=\"btn sm pri\" data-mrggo=\"1\"").concat(ready ? '' : ' disabled', ">Merge</button></div></div>");
+  };
+  var doMerge = /*#__PURE__*/function () {
+    var _doMerge = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+      var p, k, g, at, F, st, cl, cm, kd, gd, ka, ga, ad, md, prevT, prevA, prevM, _i2, _Object$keys, pk, ph, nd, _i3, _Object$keys2, ck, c, _nd, _t15;
+      return _regenerator().w(function (_context10) {
+        while (1) switch (_context10.p = _context10.n) {
+          case 0:
+            p = mrgPlan();
+            if (!(!p || !db)) {
+              _context10.n = 1;
+              break;
+            }
+            return _context10.a(2);
+          case 1:
+            k = p.k, g = p.g;
+            at = new Date().toISOString();
+            F = ['del', 'inst', 'ddel', 'dinst', 'hdmi', 'hdel'];
+            st = {};
+            F.forEach(function (f) {
+              return st[f] = !!(k[f] || g[f]);
+            });
+            cl = function cl(x) {
+              return String(x || '').trim();
+            };
+            cm = [cl(k.cmt), cl(g.cmt)].filter(function (x, i, l) {
+              return x && !/^no tv$/i.test(x) && l.indexOf(x) === i;
+            }).join(' / ');
+            kd = Object.assign(st, {
+              dec: p.dec,
+              ser: k.ser || k.serial || '',
+              cmt: cm,
+              room: k.room,
+              size: String(k.size || ''),
+              serial: k.ser || k.serial || '',
+              at: at,
+              by: me
+            });
+            gd = {
+              del: false,
+              inst: false,
+              ddel: false,
+              dinst: false,
+              hdmi: false,
+              hdel: false,
+              dec: '',
+              ser: g.ser || g.serial || '',
+              cmt: k.row ? "Merged into row ".concat(k.row) : "Merged into ".concat(tvLbl(k)),
+              room: g.room,
+              size: String(g.size || ''),
+              serial: g.ser || g.serial || '',
+              at: at,
+              by: me
+            };
+            ka = k.acc || {}, ga = g.acc || {};
+            ad = {
+              remote: !!(ka.remote || ga.remote),
+              hdmi: !!(ka.hdmi || ga.hdmi),
+              feet: p.mount === 'feet',
+              bracket: p.mount === 'bracket',
+              room: k.room,
+              at: at,
+              by: me
+            };
+            md = {
+              into: k.id,
+              room: k.room,
+              serial: kd.serial,
+              from: {
+                del: g.del,
+                inst: g.inst,
+                ddel: g.ddel,
+                dinst: g.dinst,
+                hdmi: g.hdmi,
+                hdel: g.hdel,
+                dec: g.dec || '',
+                cmt: g.cmt || ''
+              },
+              at: at,
+              by: me
+            };
+            prevT = {
+              k: tst[k.id],
+              g: tst[g.id]
+            }, prevA = accs[k.id], prevM = mrg[g.id];
+            tst[k.id] = kd;
+            tst[g.id] = gd;
+            accs[k.id] = ad;
+            mrg[g.id] = md;
+            mark('tvs', k.id, kd);
+            mark('tvs', g.id, gd);
+            mark('acc', k.id, ad);
+            mark('merge', g.id, md);
+            mrgAsk = null;
+            dupOpen = null;
+            render();
+            openRoom(cur, true);
+            _context10.p = 2;
+            _context10.n = 3;
+            return db.doc(P('merge') + '/' + g.id).set(md);
+          case 3:
+            _context10.n = 4;
+            return db.doc(P('tvs') + '/' + k.id).set(kd);
+          case 4:
+            _context10.n = 5;
+            return db.doc(P('tvs') + '/' + g.id).set(gd);
+          case 5:
+            _context10.n = 6;
+            return db.doc(P('acc') + '/' + k.id).set(ad);
+          case 6:
+            _i2 = 0, _Object$keys = Object.keys(phs);
+          case 7:
+            if (!(_i2 < _Object$keys.length)) {
+              _context10.n = 9;
+              break;
+            }
+            pk = _Object$keys[_i2];
+            ph = phs[pk];
+            if (!(ph && ph.tv === g.id)) {
+              _context10.n = 8;
+              break;
+            }
+            nd = Object.assign({}, ph, {
+              tv: k.id,
+              tvl: "".concat(tvName(k), " ").concat(k.size ? k.size + '"' : '').replace(/\s+/g, ' ').trim()
+            });
+            delete nd.pending;
+            phs[pk] = nd;
+            mark('photos', pk, nd);
+            _context10.n = 8;
+            return db.doc(P('photos') + '/' + pk).set(nd);
+          case 8:
+            _i2++;
+            _context10.n = 7;
+            break;
+          case 9:
+            _i3 = 0, _Object$keys2 = Object.keys(cms);
+          case 10:
+            if (!(_i3 < _Object$keys2.length)) {
+              _context10.n = 12;
+              break;
+            }
+            ck = _Object$keys2[_i3];
+            c = cms[ck];
+            if (!(c && c.tv === g.id)) {
+              _context10.n = 11;
+              break;
+            }
+            _nd = Object.assign({}, c, {
+              tv: k.id,
+              tvl: "".concat(tvName(k), " ").concat(k.size ? k.size + '"' : '').replace(/\s+/g, ' ').trim()
+            });
+            cms[ck] = _nd;
+            mark('comments', ck, _nd);
+            _context10.n = 11;
+            return db.doc(P('comments') + '/' + ck).set(_nd);
+          case 11:
+            _i3++;
+            _context10.n = 10;
+            break;
+          case 12:
+            _context10.n = 13;
+            return addLog(k.room, "".concat(k.size ? k.size + '" ' : '').concat(kd.serial, " Merged"), tvLbl(g), tvLbl(k));
+          case 13:
+            flash('Merged');
+            render();
+            if (cur) openRoom(cur, true);
+            _context10.n = 15;
+            break;
+          case 14:
+            _context10.p = 14;
+            _t15 = _context10.v;
+            delete LOC.merge[g.id];
+            if (prevM) mrg[g.id] = prevM;else delete mrg[g.id];
+            ['k', 'g'].forEach(function (x) {
+              var id = x === 'k' ? k.id : g.id;
+              delete LOC.tvs[id];
+              if (prevT[x]) tst[id] = prevT[x];else delete tst[id];
+            });
+            delete LOC.acc[k.id];
+            if (prevA) accs[k.id] = prevA;else delete accs[k.id];
+            render();
+            if (cur) openRoom(cur, true);
+            flash('Merge not saved. Check signal.', 1);
+          case 15:
+            return _context10.a(2);
+        }
+      }, _callee1, null, [[2, 14]]);
+    }));
+    function doMerge() {
+      return _doMerge.apply(this, arguments);
+    }
+    return doMerge;
+  }();
   var dupHtml = function dupHtml(t) {
+    if (mrgAsk && (mrgAsk.a === t.id || mrgAsk.b === t.id)) return mrgHtml();
     var k = nser(t.ser || t.serial);
     var sm = t.flags.includes('dup');
     var o = T.filter(function (x) {
@@ -1553,8 +1808,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
     return "<div class=\"dupw\"><div class=\"small\">".concat(sm ? 'Same serial ' + esc(t.ser || t.serial) + ' is also on:' : 'Same spot in the Sheet as:', "</div>").concat(o.map(function (x) {
       var rm = R[x.room];
-      return "<div class=\"dupr\"><span>".concat(esc(rm ? rm.name : 'No room')).concat(tvName(x) ? ' · ' + esc(tvName(x)) : '', " \xB7 ").concat(esc(x.ser || x.serial || 'No serial'), "</span>").concat(x.room === t.room ? "<button class=\"btn sm\" data-dupgo=\"".concat(esc(x.id), "\">Go</button>") : rm ? "<button class=\"btn sm\" data-r=\"".concat(esc(x.room), "\">Open</button>") : '', "</div>");
-    }).join('') || '<div class="small">No other TV now. Fixed.</div>').concat(o.length ? "<div class=\"small\">".concat(sm ? 'Fix the wrong serial, typed or scanned. The tag clears once they differ.' : 'Check on site and fix the location in the Sheet.', "</div>") : '', "</div>");
+      return "<div class=\"dupr\"><span>".concat(esc(rm ? rm.name : 'No room')).concat(tvName(x) ? ' · ' + esc(tvName(x)) : '', " \xB7 ").concat(esc(x.ser || x.serial || 'No serial'), "</span>").concat(x.room === t.room ? "<span class=\"dupb\">".concat(db && !x.slot && !t.slot ? "<button class=\"btn sm\" data-mrg=\"".concat(esc(t.id), "|").concat(esc(x.id), "\">Merge</button>") : '', "<button class=\"btn sm\" data-dupgo=\"").concat(esc(x.id), "\">Go</button></span>") : rm ? "<button class=\"btn sm\" data-r=\"".concat(esc(x.room), "\">Open</button>") : '', "</div>");
+    }).join('') || '<div class="small">No other TV now. Fixed.</div>').concat(o.length ? "<div class=\"small\">".concat(sm ? o.some(function (x) {
+      return x.room === t.room;
+    }) ? 'Same TV twice? Merge. Different TVs? Fix the wrong serial.' : 'Fix the wrong serial, typed or scanned. The tag clears once they differ.' : 'Check on site and fix the location in the Sheet.', "</div>") : '', "</div>");
   };
   var tileOf = function tileOf(p, lb) {
     return "<button class=\"tile on\" data-ph=\"".concat(esc(p.key), "\" aria-label=\"").concat(lb, " photo\"><img src=\"").concat(esc(purl(p)), "\" alt=\"\">").concat(lb ? "<span class=\"tl\">".concat(lb, "</span>") : '').concat(p.pending ? '<span class="tl wait">Waiting</span>' : assets ? "<span class=\"rm\" data-phrm=\"".concat(esc(p.key), "\" data-back=\"room\" role=\"button\" aria-label=\"Delete photo\">\xD7</span>") : '', "</button>");
@@ -1712,17 +1969,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
   };
   var setRoom = /*#__PURE__*/function () {
-    var _setRoom = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1(id, patch, what, from, to) {
-      var r, rd, prev, _t15, _t16;
-      return _regenerator().w(function (_context10) {
-        while (1) switch (_context10.p = _context10.n) {
+    var _setRoom = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(id, patch, what, from, to) {
+      var r, rd, prev, _t16, _t17;
+      return _regenerator().w(function (_context11) {
+        while (1) switch (_context11.p = _context11.n) {
           case 0:
             r = R[id];
             if (!(!r || !db)) {
-              _context10.n = 1;
+              _context11.n = 1;
               break;
             }
-            return _context10.a(2);
+            return _context11.a(2);
           case 1:
             rd = _objectSpread(_objectSpread({
               need: r.need,
@@ -1738,28 +1995,28 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             ov[id] = rd;
             mark('rooms', id, rd);
             render();
-            _context10.p = 2;
-            _t15 = saved;
-            _context10.n = 3;
+            _context11.p = 2;
+            _t16 = saved;
+            _context11.n = 3;
             return db.doc(P('rooms') + '/' + id).set(rd);
           case 3:
-            _t15(_context10.v, 'Saved');
-            _context10.n = 4;
+            _t16(_context11.v, 'Saved');
+            _context11.n = 4;
             return addLog(id, what, from, to);
           case 4:
-            _context10.n = 6;
+            _context11.n = 6;
             break;
           case 5:
-            _context10.p = 5;
-            _t16 = _context10.v;
+            _context11.p = 5;
+            _t17 = _context11.v;
             if (prev) ov[id] = prev;else delete ov[id];
             delete LOC.rooms[id];
             render();
             flash('Not saved. Check signal.', 1);
           case 6:
-            return _context10.a(2);
+            return _context11.a(2);
         }
-      }, _callee1, null, [[2, 5]]);
+      }, _callee10, null, [[2, 5]]);
     }));
     function setRoom(_x11, _x12, _x13, _x14, _x15) {
       return _setRoom.apply(this, arguments);
@@ -1806,26 +2063,26 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     editing = null;
   };
   var setAcc = /*#__PURE__*/function () {
-    var _setAcc = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(key, f, v, el) {
-      var t, prev, o, st, doc, nm, L, rs, _i, _Object$keys, k, _t17;
-      return _regenerator().w(function (_context11) {
-        while (1) switch (_context11.p = _context11.n) {
+    var _setAcc = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(key, f, v, el) {
+      var t, prev, o, st, doc, nm, L, rs, _i4, _Object$keys3, k, _t18;
+      return _regenerator().w(function (_context12) {
+        while (1) switch (_context12.p = _context12.n) {
           case 0:
             t = T.find(function (t) {
               return t.id === key;
             });
             if (t) {
-              _context11.n = 1;
+              _context12.n = 1;
               break;
             }
-            return _context11.a(2);
+            return _context12.a(2);
           case 1:
             if (db) {
-              _context11.n = 2;
+              _context12.n = 2;
               break;
             }
             el && (el.checked = !v);
-            return _context11.a(2);
+            return _context12.a(2);
           case 2:
             prev = accs[key];
             o = {
@@ -1860,43 +2117,43 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               bracket: 'Bracket',
               hdmi: 'HDMI'
             };
-            _context11.p = 3;
-            _context11.n = 4;
+            _context12.p = 3;
+            _context12.n = 4;
             return db.doc(P('acc') + '/' + key).set(doc);
           case 4:
-            rs = _context11.v;
+            rs = _context12.v;
             saved(rs, 'Saved');
-            _i = 0, _Object$keys = Object.keys(L);
+            _i4 = 0, _Object$keys3 = Object.keys(L);
           case 5:
-            if (!(_i < _Object$keys.length)) {
-              _context11.n = 7;
+            if (!(_i4 < _Object$keys3.length)) {
+              _context12.n = 7;
               break;
             }
-            k = _Object$keys[_i];
+            k = _Object$keys3[_i4];
             if (!(!!o[k] !== doc[k])) {
-              _context11.n = 6;
+              _context12.n = 6;
               break;
             }
-            _context11.n = 6;
+            _context12.n = 6;
             return addLog(t.room, nm + ' ' + L[k], o[k] ? 'Yes' : 'No', doc[k] ? 'Yes' : 'No');
           case 6:
-            _i++;
-            _context11.n = 5;
+            _i4++;
+            _context12.n = 5;
             break;
           case 7:
-            _context11.n = 9;
+            _context12.n = 9;
             break;
           case 8:
-            _context11.p = 8;
-            _t17 = _context11.v;
+            _context12.p = 8;
+            _t18 = _context12.v;
             delete LOC.acc[key];
             if (prev) accs[key] = prev;else delete accs[key];
             render();
             flash('Not saved. Check signal and try again.', 1);
           case 9:
-            return _context11.a(2);
+            return _context12.a(2);
         }
-      }, _callee10, null, [[3, 8]]);
+      }, _callee11, null, [[3, 8]]);
     }));
     function setAcc(_x16, _x17, _x18, _x19) {
       return _setAcc.apply(this, arguments);
@@ -1904,26 +2161,26 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return setAcc;
   }();
   var setTV = /*#__PURE__*/function () {
-    var _setTV = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11(key, f, v, el) {
-      var t, prev, st, o, doc, wasDup, nm, L, rs, t2, _i2, _Object$keys2, k, _t18;
-      return _regenerator().w(function (_context12) {
-        while (1) switch (_context12.p = _context12.n) {
+    var _setTV = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(key, f, v, el) {
+      var t, prev, st, o, doc, wasDup, nm, L, rs, t2, _i5, _Object$keys4, k, _t19;
+      return _regenerator().w(function (_context13) {
+        while (1) switch (_context13.p = _context13.n) {
           case 0:
             t = T.find(function (t) {
               return t.id === key;
             });
             if (t) {
-              _context12.n = 1;
+              _context13.n = 1;
               break;
             }
-            return _context12.a(2);
+            return _context13.a(2);
           case 1:
             if (db) {
-              _context12.n = 2;
+              _context13.n = 2;
               break;
             }
             el && (el.checked = !v);
-            return _context12.a(2);
+            return _context13.a(2);
           case 2:
             prev = tst[key];
             st = {
@@ -1974,57 +2231,57 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               ser: 'TV serial',
               cmt: 'comment'
             };
-            _context12.p = 3;
-            _context12.n = 4;
+            _context13.p = 3;
+            _context13.n = 4;
             return db.doc(P('tvs') + '/' + key).set(doc);
           case 4:
-            rs = _context12.v;
+            rs = _context13.v;
             saved(rs, 'Saved');
             if (!(f === 'ser' && wasDup)) {
-              _context12.n = 5;
+              _context13.n = 5;
               break;
             }
             t2 = T.find(function (x) {
               return x.id === key;
             });
             if (!(t2 && !t2.flags.includes('dup'))) {
-              _context12.n = 5;
+              _context13.n = 5;
               break;
             }
-            _context12.n = 5;
+            _context13.n = 5;
             return addLog(t.room, nm + ' Duplicate cleared', String(o.ser || ''), String(doc.ser || ''));
           case 5:
-            _i2 = 0, _Object$keys2 = Object.keys(L);
+            _i5 = 0, _Object$keys4 = Object.keys(L);
           case 6:
-            if (!(_i2 < _Object$keys2.length)) {
-              _context12.n = 8;
+            if (!(_i5 < _Object$keys4.length)) {
+              _context13.n = 8;
               break;
             }
-            k = _Object$keys2[_i2];
+            k = _Object$keys4[_i5];
             if (!(k in doc && (typeof doc[k] === 'boolean' ? !!o[k] !== doc[k] : o[k] !== doc[k]))) {
-              _context12.n = 7;
+              _context13.n = 7;
               break;
             }
-            _context12.n = 7;
+            _context13.n = 7;
             return addLog(t.room, nm + ' ' + L[k], k === 'dec' || k === 'ser' || k === 'cmt' ? String(o[k]).slice(0, 120) : o[k] ? 'Yes' : 'No', k === 'dec' || k === 'ser' || k === 'cmt' ? String(doc[k]).slice(0, 120) : doc[k] ? 'Yes' : 'No');
           case 7:
-            _i2++;
-            _context12.n = 6;
+            _i5++;
+            _context13.n = 6;
             break;
           case 8:
-            _context12.n = 10;
+            _context13.n = 10;
             break;
           case 9:
-            _context12.p = 9;
-            _t18 = _context12.v;
+            _context13.p = 9;
+            _t19 = _context13.v;
             delete LOC.tvs[key];
             if (prev) tst[key] = prev;else delete tst[key];
             render();
             flash('Not saved. Check signal and try again.', 1);
           case 10:
-            return _context12.a(2);
+            return _context13.a(2);
         }
-      }, _callee11, null, [[3, 9]]);
+      }, _callee12, null, [[3, 9]]);
     }));
     function setTV(_x20, _x21, _x22, _x23) {
       return _setTV.apply(this, arguments);
@@ -2047,18 +2304,18 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }, bad ? 4000 : 1200);
   };
   var addCm = /*#__PURE__*/function () {
-    var _addCm = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(id, tv, btn) {
-      var tx, text, at, cid, tt, doc, _t19, _t20;
-      return _regenerator().w(function (_context13) {
-        while (1) switch (_context13.p = _context13.n) {
+    var _addCm = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(id, tv, btn) {
+      var tx, text, at, cid, tt, doc, _t20, _t21;
+      return _regenerator().w(function (_context14) {
+        while (1) switch (_context14.p = _context14.n) {
           case 0:
             tx = btn && btn.parentNode.querySelector('textarea') || $('cm-txt');
             text = (tx && tx.value || '').trim();
             if (!(!text || !db)) {
-              _context13.n = 1;
+              _context14.n = 1;
               break;
             }
-            return _context13.a(2);
+            return _context14.a(2);
           case 1:
             at = new Date().toISOString();
             cid = at.replace(/[^0-9]/g, '') + Math.random().toString(36).slice(2, 6);
@@ -2080,28 +2337,28 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             mark('comments', cid, doc);
             tx.value = '';
             render();
-            _context13.p = 2;
-            _t19 = saved;
-            _context13.n = 3;
+            _context14.p = 2;
+            _t20 = saved;
+            _context14.n = 3;
             return db.doc(P('comments') + '/' + cid).set(doc);
           case 3:
-            _t19(_context13.v, 'Posted');
-            _context13.n = 4;
+            _t20(_context14.v, 'Posted');
+            _context14.n = 4;
             return addLog(id, doc.tvl ? doc.tvl + ' comment' : 'Comment added', '', text.slice(0, 120));
           case 4:
-            _context13.n = 6;
+            _context14.n = 6;
             break;
           case 5:
-            _context13.p = 5;
-            _t20 = _context13.v;
+            _context14.p = 5;
+            _t21 = _context14.v;
             delete LOC.comments[cid];
             delete cms[cid];
             render();
             flash('Comment not saved. Check signal.', 1);
           case 6:
-            return _context13.a(2);
+            return _context14.a(2);
         }
-      }, _callee12, null, [[2, 5]]);
+      }, _callee13, null, [[2, 5]]);
     }));
     function addCm(_x24, _x25, _x26) {
       return _addCm.apply(this, arguments);
@@ -2109,17 +2366,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return addCm;
   }();
   var doneCm = /*#__PURE__*/function () {
-    var _doneCm = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(cid) {
-      var c, doc, _t21, _t22;
-      return _regenerator().w(function (_context14) {
-        while (1) switch (_context14.p = _context14.n) {
+    var _doneCm = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14(cid) {
+      var c, doc, _t22, _t23;
+      return _regenerator().w(function (_context15) {
+        while (1) switch (_context15.p = _context15.n) {
           case 0:
             c = cms[cid];
             if (!(!c || !db)) {
-              _context14.n = 1;
+              _context15.n = 1;
               break;
             }
-            return _context14.a(2);
+            return _context15.a(2);
           case 1:
             doc = Object.assign({}, c, {
               done: true,
@@ -2129,28 +2386,28 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             cms[cid] = doc;
             mark('comments', cid, doc);
             render();
-            _context14.p = 2;
-            _t21 = saved;
-            _context14.n = 3;
+            _context15.p = 2;
+            _t22 = saved;
+            _context15.n = 3;
             return db.doc(P('comments') + '/' + cid).set(doc);
           case 3:
-            _t21(_context14.v, 'Marked done');
-            _context14.n = 4;
+            _t22(_context15.v, 'Marked done');
+            _context15.n = 4;
             return addLog(c.room, 'Comment done', c.text.slice(0, 80), '');
           case 4:
-            _context14.n = 6;
+            _context15.n = 6;
             break;
           case 5:
-            _context14.p = 5;
-            _t22 = _context14.v;
+            _context15.p = 5;
+            _t23 = _context15.v;
             delete LOC.comments[cid];
             cms[cid] = c;
             render();
             flash('Not saved. Check signal.', 1);
           case 6:
-            return _context14.a(2);
+            return _context15.a(2);
         }
-      }, _callee13, null, [[2, 5]]);
+      }, _callee14, null, [[2, 5]]);
     }));
     function doneCm(_x27) {
       return _doneCm.apply(this, arguments);
@@ -2270,54 +2527,54 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
   };
   var pdfFonts = /*#__PURE__*/function () {
-    var _pdfFonts = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14(pdf) {
-      var fs, ok, _i3, _fs, _fs$_i, f, n, w, r, _t26, _t27, _t28, _t29, _t30;
-      return _regenerator().w(function (_context15) {
-        while (1) switch (_context15.p = _context15.n) {
+    var _pdfFonts = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15(pdf) {
+      var fs, ok, _i6, _fs, _fs$_i, f, n, w, r, _t27, _t28, _t29, _t30, _t31;
+      return _regenerator().w(function (_context16) {
+        while (1) switch (_context16.p = _context16.n) {
           case 0:
             fs = [['Montserrat-Regular.ttf', 'Mont', 'normal'], ['Montserrat-Bold.ttf', 'Mont', 'bold'], ['EurostileExtended-Bold.ttf', 'Euro', 'bold']];
             ok = 0;
-            _i3 = 0, _fs = fs;
+            _i6 = 0, _fs = fs;
           case 1:
-            if (!(_i3 < _fs.length)) {
-              _context15.n = 8;
+            if (!(_i6 < _fs.length)) {
+              _context16.n = 8;
               break;
             }
-            _fs$_i = _slicedToArray(_fs[_i3], 3), f = _fs$_i[0], n = _fs$_i[1], w = _fs$_i[2];
-            _context15.p = 2;
-            _context15.n = 3;
+            _fs$_i = _slicedToArray(_fs[_i6], 3), f = _fs$_i[0], n = _fs$_i[1], w = _fs$_i[2];
+            _context16.p = 2;
+            _context16.n = 3;
             return fetch('fonts/' + f);
           case 3:
-            r = _context15.v;
+            r = _context16.v;
             if (r.ok) {
-              _context15.n = 4;
+              _context16.n = 4;
               break;
             }
-            return _context15.a(3, 7);
+            return _context16.a(3, 7);
           case 4:
-            _t26 = pdf;
-            _t27 = _t26.addFileToVFS;
-            _t28 = f;
-            _t29 = b64;
-            _context15.n = 5;
+            _t27 = pdf;
+            _t28 = _t27.addFileToVFS;
+            _t29 = f;
+            _t30 = b64;
+            _context16.n = 5;
             return r.arrayBuffer();
           case 5:
-            _t27.call(_t26, _t28, _t29(_context15.v));
+            _t28.call(_t27, _t29, _t30(_context16.v));
             pdf.addFont(f, n, w);
             ok++;
-            _context15.n = 7;
+            _context16.n = 7;
             break;
           case 6:
-            _context15.p = 6;
-            _t30 = _context15.v;
+            _context16.p = 6;
+            _t31 = _context16.v;
           case 7:
-            _i3++;
-            _context15.n = 1;
+            _i6++;
+            _context16.n = 1;
             break;
           case 8:
-            return _context15.a(2, ok === 3);
+            return _context16.a(2, ok === 3);
         }
-      }, _callee14, null, [[2, 6]]);
+      }, _callee15, null, [[2, 6]]);
     }));
     function pdfFonts(_x28) {
       return _pdfFonts.apply(this, arguments);
@@ -2350,28 +2607,28 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
   };
   var makeReport = /*#__PURE__*/function () {
-    var _makeReport = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
-      var m, J, pdf, W, M, BOT, _y, LT, FB, FD, ink, navy, room, line, rs, st, need, dn, dl, ok, ddl, dok, tot, pc, lg, lw, order, lastA, jobs, _iterator3, _step3, _loop2, it, ri, _rs, sd, _lg, k, j, im, sc, n, _k, u, d, fn, _t31, _t32, _t33, _t34;
-      return _regenerator().w(function (_context17) {
-        while (1) switch (_context17.p = _context17.n) {
+    var _makeReport = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
+      var m, J, pdf, W, M, BOT, _y, LT, FB, FD, ink, navy, room, line, rs, st, need, dn, dl, ok, ddl, dok, tot, pc, lg, lw, order, lastA, jobs, _iterator3, _step3, _loop2, it, ri, _rs, sd, _lg, k, j, im, sc, n, _k, u, d, fn, _t32, _t33, _t34, _t35;
+      return _regenerator().w(function (_context18) {
+        while (1) switch (_context18.p = _context18.n) {
           case 0:
             m = $('leftmsg');
             m.textContent = 'Building report…';
-            _context17.p = 1;
-            _context17.n = 2;
+            _context18.p = 1;
+            _context18.n = 2;
             return loadPdf();
           case 2:
-            J = _context17.v;
+            J = _context18.v;
             pdf = new J.jsPDF({
               unit: 'mm',
               format: 'a4'
             });
             W = 210, M = 12, BOT = 282;
             _y = M + 4;
-            _context17.n = 3;
+            _context18.n = 3;
             return pdfFonts(pdf);
           case 3:
-            LT = _context17.v;
+            LT = _context18.v;
             FB = LT ? 'Mont' : 'helvetica', FD = LT ? 'Euro' : 'helvetica';
             ink = function ink() {
               return pdf.setTextColor(22, 41, 79);
@@ -2420,18 +2677,18 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             };
             pdf.setFillColor(9, 32, 94);
             pdf.rect(0, 0, W, 30, 'F');
-            _context17.p = 4;
-            _context17.n = 5;
+            _context18.p = 4;
+            _context18.n = 5;
             return navyImg('lt-logo.png');
           case 5:
-            lg = _context17.v;
+            lg = _context18.v;
             lw = 44;
             pdf.addImage(lg.d, 'JPEG', M, 9, lw, lw * lg.h / lg.w);
-            _context17.n = 7;
+            _context18.n = 7;
             break;
           case 6:
-            _context17.p = 6;
-            _t31 = _context17.v;
+            _context18.p = 6;
+            _t32 = _context18.v;
           case 7:
             pdf.setFont(FD, 'bold');
             pdf.setFontSize(15);
@@ -2458,11 +2715,11 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             lastA = '';
             jobs = [];
             _iterator3 = _createForOfIteratorHelper(order);
-            _context17.p = 8;
+            _context18.p = 8;
             _loop2 = /*#__PURE__*/_regenerator().m(function _loop2() {
               var r, s, tvs, ps, cw, iw, ih, col, _iterator4, _step4, p;
-              return _regenerator().w(function (_context16) {
-                while (1) switch (_context16.n) {
+              return _regenerator().w(function (_context17) {
+                while (1) switch (_context17.n) {
                   case 0:
                     r = _step3.value;
                     s = roomStat(r);
@@ -2471,10 +2728,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                       return purl(p);
                     });
                     if (!(!tvs.length && !s.need && !ps.length)) {
-                      _context16.n = 1;
+                      _context17.n = 1;
                       break;
                     }
-                    return _context16.a(2, 1);
+                    return _context17.a(2, 1);
                   case 1:
                     if (r.area !== lastA) {
                       lastA = r.area;
@@ -2542,37 +2799,37 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                     }
                     _y += 2;
                   case 2:
-                    return _context16.a(2);
+                    return _context17.a(2);
                 }
               }, _loop2);
             });
             _iterator3.s();
           case 9:
             if ((_step3 = _iterator3.n()).done) {
-              _context17.n = 12;
+              _context18.n = 12;
               break;
             }
-            return _context17.d(_regeneratorValues(_loop2()), 10);
+            return _context18.d(_regeneratorValues(_loop2()), 10);
           case 10:
-            if (!_context17.v) {
-              _context17.n = 11;
+            if (!_context18.v) {
+              _context18.n = 11;
               break;
             }
-            return _context17.a(3, 11);
+            return _context18.a(3, 11);
           case 11:
-            _context17.n = 9;
+            _context18.n = 9;
             break;
           case 12:
-            _context17.n = 14;
+            _context18.n = 14;
             break;
           case 13:
-            _context17.p = 13;
-            _t32 = _context17.v;
-            _iterator3.e(_t32);
+            _context18.p = 13;
+            _t33 = _context18.v;
+            _iterator3.e(_t33);
           case 14:
-            _context17.p = 14;
+            _context18.p = 14;
             _iterator3.f();
-            return _context17.f(14);
+            return _context18.f(14);
           case 15:
             it = T.filter(function (t) {
               return issuesOf(t).length;
@@ -2630,30 +2887,30 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             k = 0;
           case 16:
             if (!(k < jobs.length)) {
-              _context17.n = 21;
+              _context18.n = 21;
               break;
             }
             j = jobs[k];
             m.textContent = "Adding photos ".concat(k + 1, "/").concat(jobs.length, "\u2026");
-            _context17.p = 17;
-            _context17.n = 18;
+            _context18.p = 17;
+            _context18.n = 18;
             return thumb(purl(j.p));
           case 18:
-            im = _context17.v;
+            im = _context18.v;
             sc = Math.min(j.iw / im.w, j.ih / im.h);
             pdf.setPage(j.page);
             pdf.addImage(im.d, 'JPEG', j.x, j.y, im.w * sc, im.h * sc);
-            _context17.n = 20;
+            _context18.n = 20;
             break;
           case 19:
-            _context17.p = 19;
-            _t33 = _context17.v;
+            _context18.p = 19;
+            _t34 = _context18.v;
             pdf.setPage(j.page);
             pdf.setFontSize(7);
             pdf.text('Photo not loaded', j.x, j.y + 4);
           case 20:
             k++;
-            _context17.n = 16;
+            _context18.n = 16;
             break;
           case 21:
             n = pdf.getNumberOfPages();
@@ -2673,16 +2930,16 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             try {
               addLog('', 'Handover report made', '', "".concat(n, " pages"));
             } catch (e) {}
-            _context17.n = 23;
+            _context18.n = 23;
             break;
           case 22:
-            _context17.p = 22;
-            _t34 = _context17.v;
-            m.textContent = 'Report not made. ' + (_t34 && _t34.message || '');
+            _context18.p = 22;
+            _t35 = _context18.v;
+            m.textContent = 'Report not made. ' + (_t35 && _t35.message || '');
           case 23:
-            return _context17.a(2);
+            return _context18.a(2);
         }
-      }, _callee15, null, [[17, 19], [8, 13, 14, 15], [4, 6], [1, 22]]);
+      }, _callee16, null, [[17, 19], [8, 13, 14, 15], [4, 6], [1, 22]]);
     }));
     function makeReport() {
       return _makeReport.apply(this, arguments);
@@ -2690,21 +2947,21 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return makeReport;
   }();
   var addLog = /*#__PURE__*/function () {
-    var _addLog = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16(room, what, from, to) {
-      var at, id, _t35;
-      return _regenerator().w(function (_context18) {
-        while (1) switch (_context18.p = _context18.n) {
+    var _addLog = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17(room, what, from, to) {
+      var at, id, _t36;
+      return _regenerator().w(function (_context19) {
+        while (1) switch (_context19.p = _context19.n) {
           case 0:
             if (db) {
-              _context18.n = 1;
+              _context19.n = 1;
               break;
             }
-            return _context18.a(2);
+            return _context19.a(2);
           case 1:
             at = new Date().toISOString();
             id = at.replace(/[^0-9]/g, '') + Math.random().toString(36).slice(2, 6);
-            _context18.p = 2;
-            _context18.n = 3;
+            _context19.p = 2;
+            _context19.n = 3;
             return db.doc(P('log') + '/' + id).set({
               at: at,
               by: me,
@@ -2714,15 +2971,15 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               to: String(to !== null && to !== void 0 ? to : '')
             });
           case 3:
-            _context18.n = 5;
+            _context19.n = 5;
             break;
           case 4:
-            _context18.p = 4;
-            _t35 = _context18.v;
+            _context19.p = 4;
+            _t36 = _context19.v;
           case 5:
-            return _context18.a(2);
+            return _context19.a(2);
         }
-      }, _callee16, null, [[2, 4]]);
+      }, _callee17, null, [[2, 4]]);
     }));
     function addLog(_x29, _x30, _x31, _x32) {
       return _addLog.apply(this, arguments);
@@ -2737,12 +2994,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     loadNames();
   };
   var loadNames = /*#__PURE__*/function () {
-    var _loadNames = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
-      var ids, ps, _t36;
-      return _regenerator().w(function (_context19) {
-        while (1) switch (_context19.p = _context19.n) {
+    var _loadNames = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+      var ids, ps, _t37;
+      return _regenerator().w(function (_context20) {
+        while (1) switch (_context20.p = _context20.n) {
           case 0:
-            return _context19.a(2);
+            return _context20.a(2);
           case 1:
             ids = _toConsumableArray(new Set(logs.map(function (l) {
               return l.by;
@@ -2750,25 +3007,25 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               return b && !(b in names);
             })));
             if (ids.length) {
-              _context19.n = 2;
+              _context20.n = 2;
               break;
             }
-            return _context19.a(2);
+            return _context20.a(2);
           case 2:
             nmBusy = true;
-            _context19.p = 3;
-            _context19.n = 4;
+            _context20.p = 3;
+            _context20.n = 4;
             return user.profiles(ids);
           case 4:
-            ps = _context19.v;
+            ps = _context20.v;
             ids.forEach(function (i) {
               return names[i] = ps && ps[i] && ps[i].name || 'Someone';
             });
-            _context19.n = 6;
+            _context20.n = 6;
             break;
           case 5:
-            _context19.p = 5;
-            _t36 = _context19.v;
+            _context20.p = 5;
+            _t37 = _context20.v;
             ids.forEach(function (i) {
               return names[i] = 'Someone';
             });
@@ -2776,9 +3033,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             nmBusy = false;
             drawLog();
           case 7:
-            return _context19.a(2);
+            return _context20.a(2);
         }
-      }, _callee17, null, [[3, 5]]);
+      }, _callee18, null, [[3, 5]]);
     }));
     function loadNames() {
       return _loadNames.apply(this, arguments);
@@ -2787,18 +3044,18 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   }();
   // room edit
   var saveRoom = /*#__PURE__*/function () {
-    var _saveRoom = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19(id) {
-      var r, need, dec, note, ready, ch, rd, rs, _i4, _ch, c, _t38;
-      return _regenerator().w(function (_context21) {
-        while (1) switch (_context21.p = _context21.n) {
+    var _saveRoom = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(id) {
+      var r, need, dec, note, ready, ch, rd, rs, _i7, _ch, c, _t39;
+      return _regenerator().w(function (_context22) {
+        while (1) switch (_context22.p = _context22.n) {
           case 0:
             r = R[id];
             if (db) {
-              _context21.n = 1;
+              _context22.n = 1;
               break;
             }
             $('e-msg').textContent = 'Saving needs you signed in.';
-            return _context21.a(2);
+            return _context22.a(2);
           case 1:
             need = {};
             SZ.forEach(function (z) {
@@ -2823,13 +3080,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               if ((+(r.dec || {})[k] || 0) !== dec[k]) ch.push([l, +(r.dec || {})[k] || 0, dec[k]]);
             });
             if (ch.length) {
-              _context21.n = 2;
+              _context22.n = 2;
               break;
             }
-            return _context21.a(2);
+            return _context22.a(2);
           case 2:
             $('e-msg').textContent = 'Saving…';
-            _context21.p = 3;
+            _context22.p = 3;
             rd = {
               need: need,
               dec: dec,
@@ -2841,36 +3098,36 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             };
             ov[id] = rd;
             mark('rooms', id, rd);
-            _context21.n = 4;
+            _context22.n = 4;
             return db.doc(P('rooms') + '/' + id).set(rd);
           case 4:
-            rs = _context21.v;
+            rs = _context22.v;
             $('e-msg') && ($('e-msg').textContent = rs && rs.queued ? QM : 'Saved');
-            _i4 = 0, _ch = ch;
+            _i7 = 0, _ch = ch;
           case 5:
-            if (!(_i4 < _ch.length)) {
-              _context21.n = 7;
+            if (!(_i7 < _ch.length)) {
+              _context22.n = 7;
               break;
             }
-            c = _ch[_i4];
-            _context21.n = 6;
+            c = _ch[_i7];
+            _context22.n = 6;
             return addLog.apply(void 0, [id].concat(_toConsumableArray(c)));
           case 6:
-            _i4++;
-            _context21.n = 5;
+            _i7++;
+            _context22.n = 5;
             break;
           case 7:
             render();
-            _context21.n = 9;
+            _context22.n = 9;
             break;
           case 8:
-            _context21.p = 8;
-            _t38 = _context21.v;
+            _context22.p = 8;
+            _t39 = _context22.v;
             $('e-msg') && ($('e-msg').textContent = 'Not saved. Check signal and try again.');
           case 9:
-            return _context21.a(2);
+            return _context22.a(2);
         }
-      }, _callee19, null, [[3, 8]]);
+      }, _callee20, null, [[3, 8]]);
     }));
     function saveRoom(_x33) {
       return _saveRoom.apply(this, arguments);
@@ -2878,18 +3135,18 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return saveRoom;
   }(); // photos
   var upOne = /*#__PURE__*/function () {
-    var _upOne = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(f, id, tv, kind) {
-      var t, blob, du, dataUrl, key, doc, res, _t39, _t40, _t41, _t42, _t43, _t44, _t45, _t46;
-      return _regenerator().w(function (_context22) {
-        while (1) switch (_context22.n) {
+    var _upOne = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(f, id, tv, kind) {
+      var t, blob, du, dataUrl, key, doc, res, _t40, _t41, _t42, _t43, _t44, _t45, _t46, _t47;
+      return _regenerator().w(function (_context23) {
+        while (1) switch (_context23.n) {
           case 0:
             t = tv && T.find(function (x) {
               return x.id === tv;
             });
-            _context22.n = 1;
+            _context23.n = 1;
             return shrink(f);
           case 1:
-            blob = _context22.v;
+            blob = _context23.v;
             du = null;
             dataUrl = function dataUrl() {
               return du || (du = toDataUrl(blob));
@@ -2904,39 +3161,39 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               by: me
             };
             if (tv) doc.tvl = "".concat(tvName(t), " ").concat(t && t.size ? t.size + '"' : '').replace(/\s+/g, ' ').trim();
-            _context22.n = 2;
+            _context23.n = 2;
             return db.doc(P('photos') + '/' + key).photo(doc, blob, dataUrl);
           case 2:
-            res = _context22.v;
-            _t39 = phs;
-            _t40 = key;
+            res = _context23.v;
+            _t40 = phs;
+            _t41 = key;
             if (!res.queued) {
-              _context22.n = 4;
+              _context23.n = 4;
               break;
             }
-            _t42 = Object;
-            _t43 = _t42.assign;
-            _t44 = {};
-            _t45 = doc;
-            _context22.n = 3;
+            _t43 = Object;
+            _t44 = _t43.assign;
+            _t45 = {};
+            _t46 = doc;
+            _context23.n = 3;
             return dataUrl();
           case 3:
-            _t46 = _context22.v;
-            _t41 = _t43.call(_t42, _t44, _t45, {
-              url: _t46,
+            _t47 = _context23.v;
+            _t42 = _t44.call(_t43, _t45, _t46, {
+              url: _t47,
               pending: true
             });
-            _context22.n = 5;
+            _context23.n = 5;
             break;
           case 4:
-            _t41 = res;
+            _t42 = res;
           case 5:
-            _t39[_t40] = _t41;
+            _t40[_t41] = _t42;
             mark('photos', key, phs[key]);
             addLog(id, (doc.tvl ? doc.tvl + ' ' : '') + (kind ? KD[kind] + ' photo' : 'General shot'), '', '');
-            return _context22.a(2, res);
+            return _context23.a(2, res);
         }
-      }, _callee20);
+      }, _callee21);
     }));
     function upOne(_x34, _x35, _x36, _x37) {
       return _upOne.apply(this, arguments);
@@ -2944,71 +3201,71 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return upOne;
   }();
   var putPhoto = /*#__PURE__*/function () {
-    var _putPhoto = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(f, id, ptv, kind) {
-      var rd, res, code, t, fd, cur0, _t47, _t48;
-      return _regenerator().w(function (_context23) {
-        while (1) switch (_context23.p = _context23.n) {
+    var _putPhoto = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22(f, id, ptv, kind) {
+      var rd, res, code, t, fd, cur0, _t48, _t49;
+      return _regenerator().w(function (_context24) {
+        while (1) switch (_context24.p = _context24.n) {
           case 0:
             if (!(!f || !id || !assets || !db)) {
-              _context23.n = 1;
+              _context24.n = 1;
               break;
             }
-            return _context23.a(2);
+            return _context24.a(2);
           case 1:
             flash('Saving photo…');
             rd = (kind === 'label' || kind === 'dec') && ptv ? decode(f).catch(function () {
               return null;
             }) : null;
-            _context23.p = 2;
-            _context23.n = 3;
+            _context24.p = 2;
+            _context24.n = 3;
             return upOne(f, id, ptv, kind);
           case 3:
-            res = _context23.v;
+            res = _context24.v;
             render();
             saved(res, 'Photo saved');
-            _t47 = rd;
-            if (!_t47) {
-              _context23.n = 5;
+            _t48 = rd;
+            if (!_t48) {
+              _context24.n = 5;
               break;
             }
-            _context23.n = 4;
+            _context24.n = 4;
             return rd;
           case 4:
-            _t47 = _context23.v;
+            _t48 = _context24.v;
           case 5:
-            code = _t47;
+            code = _t48;
             t = ptv && T.find(function (x) {
               return x.id === ptv;
             });
             if (!(t && okCode(code))) {
-              _context23.n = 8;
+              _context24.n = 8;
               break;
             }
             fd = kind === 'label' ? 'ser' : 'dec';
             cur0 = fd === 'ser' ? t.ser : t.dec;
             if (cur0) {
-              _context23.n = 7;
+              _context24.n = 7;
               break;
             }
-            _context23.n = 6;
+            _context24.n = 6;
             return setTV(t.id, fd, code);
           case 6:
             flash((fd === 'ser' ? 'TV' : 'Decoder') + ' serial filled from photo: ' + code);
-            _context23.n = 8;
+            _context24.n = 8;
             break;
           case 7:
             if (norm(cur0) !== norm(code)) flash('Photo reads ' + code + '. Check the serial.', 1);
           case 8:
-            _context23.n = 10;
+            _context24.n = 10;
             break;
           case 9:
-            _context23.p = 9;
-            _t48 = _context23.v;
-            flash('Photo not saved. ' + (_t48 && _t48.message || ''), 1);
+            _context24.p = 9;
+            _t49 = _context24.v;
+            flash('Photo not saved. ' + (_t49 && _t49.message || ''), 1);
           case 10:
-            return _context23.a(2);
+            return _context24.a(2);
         }
-      }, _callee21, null, [[2, 9]]);
+      }, _callee22, null, [[2, 9]]);
     }));
     function putPhoto(_x38, _x39, _x40, _x41) {
       return _putPhoto.apply(this, arguments);
@@ -3016,48 +3273,48 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return putPhoto;
   }();
   var putShots = /*#__PURE__*/function () {
-    var _putShots = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22(fs, id) {
-      var q, ok, i, res, _t49;
-      return _regenerator().w(function (_context24) {
-        while (1) switch (_context24.p = _context24.n) {
+    var _putShots = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23(fs, id) {
+      var q, ok, i, res, _t50;
+      return _regenerator().w(function (_context25) {
+        while (1) switch (_context25.p = _context25.n) {
           case 0:
             if (!(!fs.length || !id || !assets || !db)) {
-              _context24.n = 1;
+              _context25.n = 1;
               break;
             }
-            return _context24.a(2);
+            return _context25.a(2);
           case 1:
             q = 0, ok = 0;
             i = 0;
           case 2:
             if (!(i < fs.length)) {
-              _context24.n = 7;
+              _context25.n = 7;
               break;
             }
             flash("Saving shot ".concat(i + 1, " of ").concat(fs.length, "\u2026"));
-            _context24.p = 3;
-            _context24.n = 4;
+            _context25.p = 3;
+            _context25.n = 4;
             return upOne(fs[i], id, '', '');
           case 4:
-            res = _context24.v;
+            res = _context25.v;
             ok++;
             if (res.queued) q++;
             render();
-            _context24.n = 6;
+            _context25.n = 6;
             break;
           case 5:
-            _context24.p = 5;
-            _t49 = _context24.v;
+            _context25.p = 5;
+            _t50 = _context25.v;
           case 6:
             i++;
-            _context24.n = 2;
+            _context25.n = 2;
             break;
           case 7:
             flash(ok < fs.length ? "".concat(fs.length - ok, " shot").concat(fs.length - ok > 1 ? 's' : '', " not saved") : q ? QM : ok > 1 ? ok + ' shots saved' : 'Shot saved', ok < fs.length);
           case 8:
-            return _context24.a(2);
+            return _context25.a(2);
         }
-      }, _callee22, null, [[3, 5]]);
+      }, _callee23, null, [[3, 5]]);
     }));
     function putShots(_x42, _x43) {
       return _putShots.apply(this, arguments);
@@ -3065,63 +3322,63 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return putShots;
   }();
   var removePhoto = /*#__PURE__*/function () {
-    var _removePhoto = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23(id, k, back) {
-      var reopen, pk, old, i, r, p, photos, _t50, _t51, _t52, _t53;
-      return _regenerator().w(function (_context25) {
-        while (1) switch (_context25.p = _context25.n) {
+    var _removePhoto = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(id, k, back) {
+      var reopen, pk, old, i, r, p, photos, _t51, _t52, _t53, _t54;
+      return _regenerator().w(function (_context26) {
+        while (1) switch (_context26.p = _context26.n) {
           case 0:
             reopen = function reopen() {
               return back === 'room' ? openRoom(id, true) : openEdit(id);
             };
             if (db) {
-              _context25.n = 1;
+              _context26.n = 1;
               break;
             }
-            return _context25.a(2);
+            return _context26.a(2);
           case 1:
             if (!(k && k[0] === 'c')) {
-              _context25.n = 7;
+              _context26.n = 7;
               break;
             }
             pk = k.slice(1), old = phs[pk];
             if (old) {
-              _context25.n = 2;
+              _context26.n = 2;
               break;
             }
-            return _context25.a(2);
+            return _context26.a(2);
           case 2:
             delete phs[pk];
             delete LOC.photos[pk];
-            _context25.p = 3;
-            _context25.n = 4;
+            _context26.p = 3;
+            _context26.n = 4;
             return db.doc(P('photos') + '/' + pk).delete();
           case 4:
             addLog(id, (old.tvl ? old.tvl + ' ' : '') + 'Photo removed', '', '');
-            _context25.n = 6;
+            _context26.n = 6;
             break;
           case 5:
-            _context25.p = 5;
-            _t50 = _context25.v;
+            _context26.p = 5;
+            _t51 = _context26.v;
             phs[pk] = old;
             flash('Not removed.', 1);
           case 6:
             buildRooms();
-            return _context25.a(2, reopen());
+            return _context26.a(2, reopen());
           case 7:
             i = +String(k).slice(1);
             r = R[id];
             p = r.photos[i];
             if (p) {
-              _context25.n = 8;
+              _context26.n = 8;
               break;
             }
-            return _context25.a(2);
+            return _context26.a(2);
           case 8:
             photos = r.photos.filter(function (x, j) {
               return j !== i;
             });
-            _context25.p = 9;
-            _context25.n = 10;
+            _context26.p = 9;
+            _context26.n = 10;
             return db.doc(P('rooms') + '/' + id).set({
               need: r.need,
               dec: r.dec,
@@ -3135,36 +3392,36 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             ov[id] = _objectSpread(_objectSpread({}, ov[id] || {}), {}, {
               photos: photos
             });
-            _context25.n = 11;
+            _context26.n = 11;
             return addLog(id, 'Photo removed', '', "".concat(photos.length, " photos"));
           case 11:
-            _context25.p = 11;
-            _t51 = assets;
-            if (!_t51) {
-              _context25.n = 12;
+            _context26.p = 11;
+            _t52 = assets;
+            if (!_t52) {
+              _context26.n = 12;
               break;
             }
-            _context25.n = 12;
+            _context26.n = 12;
             return assets.delete(p.id);
           case 12:
-            _context25.n = 14;
+            _context26.n = 14;
             break;
           case 13:
-            _context25.p = 13;
-            _t52 = _context25.v;
+            _context26.p = 13;
+            _t53 = _context26.v;
           case 14:
             buildRooms();
             reopen();
-            _context25.n = 16;
+            _context26.n = 16;
             break;
           case 15:
-            _context25.p = 15;
-            _t53 = _context25.v;
+            _context26.p = 15;
+            _t54 = _context26.v;
             $('e-msg').textContent = 'Not removed.';
           case 16:
-            return _context25.a(2);
+            return _context26.a(2);
         }
-      }, _callee23, null, [[11, 13], [9, 15], [3, 5]]);
+      }, _callee24, null, [[11, 13], [9, 15], [3, 5]]);
     }));
     function removePhoto(_x44, _x45, _x46) {
       return _removePhoto.apply(this, arguments);
@@ -3172,47 +3429,47 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return removePhoto;
   }();
   var shrink = /*#__PURE__*/function () {
-    var _shrink = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(f) {
-      var img, sc, c, u, bs, a, _i5, _t54;
-      return _regenerator().w(function (_context26) {
-        while (1) switch (_context26.p = _context26.n) {
+    var _shrink = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(f) {
+      var img, sc, c, u, bs, a, _i8, _t55;
+      return _regenerator().w(function (_context27) {
+        while (1) switch (_context27.p = _context27.n) {
           case 0:
-            _context26.p = 0;
-            _context26.n = 1;
+            _context27.p = 0;
+            _context27.n = 1;
             return Promise.race([loadImg(f), new Promise(function (ok, no) {
               return setTimeout(no, window.QTCSHRINKMS || 10000);
             })]);
           case 1:
-            img = _context26.v;
+            img = _context27.v;
             sc = Math.min(1, 1280 / Math.max(img.width, img.height));
             c = document.createElement('canvas');
             c.width = Math.round(img.width * sc);
             c.height = Math.round(img.height * sc);
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             if (!c.toBlob) {
-              _context26.n = 3;
+              _context27.n = 3;
               break;
             }
-            _context26.n = 2;
+            _context27.n = 2;
             return new Promise(function (ok, no) {
               return c.toBlob(function (b) {
                 return b ? ok(b) : no();
               }, 'image/jpeg', .72);
             });
           case 2:
-            return _context26.a(2, _context26.v);
+            return _context27.a(2, _context27.v);
           case 3:
             u = c.toDataURL('image/jpeg', .72), bs = atob(u.split(',')[1]), a = new Uint8Array(bs.length);
-            for (_i5 = 0; _i5 < bs.length; _i5++) a[_i5] = bs.charCodeAt(_i5);
-            return _context26.a(2, new Blob([a], {
+            for (_i8 = 0; _i8 < bs.length; _i8++) a[_i8] = bs.charCodeAt(_i8);
+            return _context27.a(2, new Blob([a], {
               type: 'image/jpeg'
             }));
           case 4:
-            _context26.p = 4;
-            _t54 = _context26.v;
-            return _context26.a(2, f);
+            _context27.p = 4;
+            _t55 = _context27.v;
+            return _context27.a(2, f);
         }
-      }, _callee24, null, [[0, 4]]);
+      }, _callee25, null, [[0, 4]]);
     }));
     function shrink(_x47) {
       return _shrink.apply(this, arguments);
@@ -3257,38 +3514,38 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     } else $('s-msg').textContent = s ? 'Not in sheet. Saves as new.' : '';
   };
   var readCode = /*#__PURE__*/function () {
-    var _readCode = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(inp, out, msg, after) {
-      var f, txt, _t55;
-      return _regenerator().w(function (_context27) {
-        while (1) switch (_context27.p = _context27.n) {
+    var _readCode = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26(inp, out, msg, after) {
+      var f, txt, _t56;
+      return _regenerator().w(function (_context28) {
+        while (1) switch (_context28.p = _context28.n) {
           case 0:
             f = inp.files[0];
             inp.value = '';
             if (f) {
-              _context27.n = 1;
+              _context28.n = 1;
               break;
             }
-            return _context27.a(2);
+            return _context28.a(2);
           case 1:
             $(msg).textContent = 'Reading barcode…';
-            _context27.p = 2;
-            _context27.n = 3;
+            _context28.p = 2;
+            _context28.n = 3;
             return decode(f);
           case 3:
-            txt = _context27.v;
+            txt = _context28.v;
             $(out).value = txt;
             $(msg).textContent = 'Read ' + txt;
             after && after();
-            _context27.n = 5;
+            _context28.n = 5;
             break;
           case 4:
-            _context27.p = 4;
-            _t55 = _context27.v;
+            _context28.p = 4;
+            _t56 = _context28.v;
             $(msg).textContent = 'No barcode found. Get closer, fill the frame, or type it.';
           case 5:
-            return _context27.a(2);
+            return _context28.a(2);
         }
-      }, _callee25, null, [[2, 4]]);
+      }, _callee26, null, [[2, 4]]);
     }));
     function readCode(_x48, _x49, _x50, _x51) {
       return _readCode.apply(this, arguments);
@@ -3306,39 +3563,39 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
   };
   var decode = /*#__PURE__*/function () {
-    var _decode = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26(f) {
-      var img, bd, r, Z, hints, rd, _i6, _arr, max, _i7, _arr2, rot, c, sc, w, h, x, bm, _t56, _t57;
-      return _regenerator().w(function (_context28) {
-        while (1) switch (_context28.p = _context28.n) {
+    var _decode = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27(f) {
+      var img, bd, r, Z, hints, rd, _i9, _arr, max, _i0, _arr2, rot, c, sc, w, h, x, bm, _t57, _t58;
+      return _regenerator().w(function (_context29) {
+        while (1) switch (_context29.p = _context29.n) {
           case 0:
-            _context28.n = 1;
+            _context29.n = 1;
             return loadImg(f);
           case 1:
-            img = _context28.v;
+            img = _context29.v;
             if (!('BarcodeDetector' in window)) {
-              _context28.n = 6;
+              _context29.n = 6;
               break;
             }
-            _context28.p = 2;
+            _context29.p = 2;
             bd = new BarcodeDetector();
-            _context28.n = 3;
+            _context29.n = 3;
             return bd.detect(img);
           case 3:
-            r = _context28.v;
+            r = _context29.v;
             if (!r[0]) {
-              _context28.n = 4;
+              _context29.n = 4;
               break;
             }
-            return _context28.a(2, r[0].rawValue.trim());
+            return _context29.a(2, r[0].rawValue.trim());
           case 4:
-            _context28.n = 6;
+            _context29.n = 6;
             break;
           case 5:
-            _context28.p = 5;
-            _t56 = _context28.v;
+            _context29.p = 5;
+            _t57 = _context29.v;
           case 6:
             if (window.ZXing) {
-              _context28.n = 7;
+              _context29.n = 7;
               break;
             }
             throw 0;
@@ -3348,20 +3605,20 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             hints.set(Z.DecodeHintType.TRY_HARDER, true);
             rd = new Z.MultiFormatReader();
             rd.setHints(hints);
-            _i6 = 0, _arr = [1600, 1000, 2400];
+            _i9 = 0, _arr = [1600, 1000, 2400];
           case 8:
-            if (!(_i6 < _arr.length)) {
-              _context28.n = 14;
+            if (!(_i9 < _arr.length)) {
+              _context29.n = 14;
               break;
             }
-            max = _arr[_i6];
-            _i7 = 0, _arr2 = [0, 90];
+            max = _arr[_i9];
+            _i0 = 0, _arr2 = [0, 90];
           case 9:
-            if (!(_i7 < _arr2.length)) {
-              _context28.n = 13;
+            if (!(_i0 < _arr2.length)) {
+              _context29.n = 13;
               break;
             }
-            rot = _arr2[_i7];
+            rot = _arr2[_i0];
             c = document.createElement('canvas');
             sc = Math.min(1, max / Math.max(img.width, img.height));
             w = Math.round(img.width * sc), h = Math.round(img.height * sc);
@@ -3373,30 +3630,30 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               x.rotate(Math.PI / 2);
             }
             x.drawImage(img, 0, 0, w, h);
-            _context28.p = 10;
+            _context29.p = 10;
             bm = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)));
-            return _context28.a(2, rd.decode(bm).getText().trim());
+            return _context29.a(2, rd.decode(bm).getText().trim());
           case 11:
-            _context28.p = 11;
-            _t57 = _context28.v;
-            _context28.n = 12;
+            _context29.p = 11;
+            _t58 = _context29.v;
+            _context29.n = 12;
             return new Promise(function (r) {
               return setTimeout(r, 0);
             });
           case 12:
-            _i7++;
-            _context28.n = 9;
+            _i0++;
+            _context29.n = 9;
             break;
           case 13:
-            _i6++;
-            _context28.n = 8;
+            _i9++;
+            _context29.n = 8;
             break;
           case 14:
             throw 0;
           case 15:
-            return _context28.a(2);
+            return _context29.a(2);
         }
-      }, _callee26, null, [[10, 11], [2, 5]]);
+      }, _callee27, null, [[10, 11], [2, 5]]);
     }));
     function decode(_x52) {
       return _decode.apply(this, arguments);
@@ -3404,41 +3661,41 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return decode;
   }();
   var delScan = /*#__PURE__*/function () {
-    var _delScan = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28(id) {
-      var s, _t59, _t60;
-      return _regenerator().w(function (_context30) {
-        while (1) switch (_context30.p = _context30.n) {
+    var _delScan = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee29(id) {
+      var s, _t60, _t61;
+      return _regenerator().w(function (_context31) {
+        while (1) switch (_context31.p = _context31.n) {
           case 0:
             if (db) {
-              _context30.n = 1;
+              _context31.n = 1;
               break;
             }
-            return _context30.a(2);
+            return _context31.a(2);
           case 1:
             s = scans[id];
-            _context30.p = 2;
-            _context30.n = 3;
+            _context31.p = 2;
+            _context31.n = 3;
             return db.doc(P('scans') + '/' + id).delete();
           case 3:
             delete scans[id];
-            _t59 = s;
-            if (!_t59) {
-              _context30.n = 4;
+            _t60 = s;
+            if (!_t60) {
+              _context31.n = 4;
               break;
             }
-            _context30.n = 4;
+            _context31.n = 4;
             return addLog(s.room, "".concat(s.serial, " check-in undone"), rn(s.room), '');
           case 4:
             render();
-            _context30.n = 6;
+            _context31.n = 6;
             break;
           case 5:
-            _context30.p = 5;
-            _t60 = _context30.v;
+            _context31.p = 5;
+            _t61 = _context31.v;
           case 6:
-            return _context30.a(2);
+            return _context31.a(2);
         }
-      }, _callee28, null, [[2, 5]]);
+      }, _callee29, null, [[2, 5]]);
     }));
     function delScan(_x53) {
       return _delScan.apply(this, arguments);
@@ -3535,6 +3792,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       accs = keep('acc', o);
       render();
     }, function () {}));
+    subs.push(db.collection(P('merge')).onSnapshot(function (s) {
+      var o = {};
+      s.docs.forEach(function (d) {
+        o[d.id] = d.data();
+      });
+      mrg = keep('merge', o);
+      render();
+    }, function () {}));
     subs.push(db.collection(P('stock')).onSnapshot(function (s) {
       var o = {};
       s.docs.forEach(function (d) {
@@ -3559,17 +3824,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }, function () {}));
   };
   var startDb = /*#__PURE__*/function () {
-    var _startDb = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee31() {
-      return _regenerator().w(function (_context33) {
-        while (1) switch (_context33.n) {
+    var _startDb = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee32() {
+      return _regenerator().w(function (_context34) {
+        while (1) switch (_context34.n) {
           case 0:
             db = window.QTCDB ? window.QTCDB() : null;
             if (db) {
-              _context33.n = 1;
+              _context34.n = 1;
               break;
             }
             render();
-            return _context33.a(2);
+            return _context34.a(2);
           case 1:
             assets = window.QTCUP || null;
             db.onQueue && db.onQueue(function (n) {
@@ -3589,9 +3854,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             subscribe();
             render();
           case 2:
-            return _context33.a(2);
+            return _context34.a(2);
         }
-      }, _callee31);
+      }, _callee32);
     }));
     function startDb() {
       return _startDb.apply(this, arguments);
@@ -3614,36 +3879,36 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return new Promise(function (ok) {
       $('lg').hidden = false;
       $('lg-name').value = nm;
-      $('lg-go').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee32() {
-        var n, p, _t63;
-        return _regenerator().w(function (_context34) {
-          while (1) switch (_context34.p = _context34.n) {
+      $('lg-go').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee33() {
+        var n, p, _t64;
+        return _regenerator().w(function (_context35) {
+          while (1) switch (_context35.p = _context35.n) {
             case 0:
               n = $('lg-name').value.trim(), p = $('lg-pass').value.trim();
               if (!(!n || !p)) {
-                _context34.n = 1;
+                _context35.n = 1;
                 break;
               }
               $('lg-msg').textContent = 'Add your name and the passcode';
-              return _context34.a(2);
+              return _context35.a(2);
             case 1:
               $('lg-msg').textContent = 'Checking…';
               window.QTCPASS = p;
-              _context34.p = 2;
+              _context35.p = 2;
               if (!window.QTCCHECK) {
-                _context34.n = 3;
+                _context35.n = 3;
                 break;
               }
-              _context34.n = 3;
+              _context35.n = 3;
               return window.QTCCHECK(p);
             case 3:
-              _context34.n = 5;
+              _context35.n = 5;
               break;
             case 4:
-              _context34.p = 4;
-              _t63 = _context34.v;
+              _context35.p = 4;
+              _t64 = _context35.v;
               $('lg-msg').textContent = 'Wrong passcode';
-              return _context34.a(2);
+              return _context35.a(2);
             case 5:
               try {
                 localStorage.setItem('qtc-name', n);
@@ -3654,9 +3919,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               $('lg').hidden = true;
               ok();
             case 6:
-              return _context34.a(2);
+              return _context35.a(2);
           }
-        }, _callee32, null, [[2, 4]]);
+        }, _callee33, null, [[2, 4]]);
       }));
     });
   };
@@ -3681,9 +3946,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     comments: {},
     photos: {},
     stock: {},
-    acc: {}
+    acc: {},
+    merge: {}
   };
-  var accs = {};
+  var accs = {},
+    mrg = {},
+    mrgAsk = null;
   var gotT = false,
     gotR = false,
     rdyBusy = {};
@@ -4099,6 +4367,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   var nser = function nser(x) {
     return String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   };
+  var tvLbl = function tvLbl(t) {
+    return "".concat(tvName(t) || 'TV').concat(t.row ? ' (row ' + t.row + ')' : '');
+  };
   var KS = {
     inst: 'Installed',
     label: 'Label',
@@ -4227,25 +4498,25 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       var tx = ta.parentNode.querySelector('textarea');
       var v = (tx.value || '').trim().replace(/\s*\n\s*/g, ' ');
       if (!v) return;
-      var _t23 = T.find(function (t) {
+      var _t24 = T.find(function (t) {
         return t.id === ta.dataset.tvadd;
       });
-      if (!_t23) return;
+      if (!_t24) return;
       tx.value = '';
       tx.blur();
       var d = new Date();
       var ib = (ta.closest('.cmbox') || ta.parentNode).querySelector('[data-ctiss]');
       var iss = !!(ib && ib.classList.contains('on'));
-      return setTV(_t23.id, 'cmt', cmLines(_t23).concat("".concat(iss ? 'ISSUE: ' : '').concat(v, " (").concat(me, ", ").concat(d.getDate(), " ").concat(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()], ")")).join('\n'));
+      return setTV(_t24.id, 'cmt', cmLines(_t24).concat("".concat(iss ? 'ISSUE: ' : '').concat(v, " (").concat(me, ", ").concat(d.getDate(), " ").concat(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()], ")")).join('\n'));
     }
     var mtb = e.target.closest('[data-mt]');
     if (mtb) {
-      var _t24 = T.find(function (x) {
+      var _t25 = T.find(function (x) {
         return x.id === mtb.dataset.mk;
       });
-      if (_t24) {
-        var on = !!(_t24.acc || {})[mtb.dataset.mt];
-        setAcc(_t24.id, 'mount', on ? '' : mtb.dataset.mt);
+      if (_t25) {
+        var on = !!(_t25.acc || {})[mtb.dataset.mt];
+        setAcc(_t25.id, 'mount', on ? '' : mtb.dataset.mt);
       }
       return;
     }
@@ -4264,6 +4535,40 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         _tx.placeholder = _on ? 'Describe the issue' : _tx.dataset.ph || 'Comment';
         _tx.focus();
       }
+      return;
+    }
+    var mb = e.target.closest('[data-mrg]');
+    if (mb) {
+      var _mb$dataset$mrg$split = mb.dataset.mrg.split('|'),
+        _mb$dataset$mrg$split2 = _slicedToArray(_mb$dataset$mrg$split, 2),
+        a = _mb$dataset$mrg$split2[0],
+        b = _mb$dataset$mrg$split2[1];
+      mrgAsk = {
+        a: a,
+        b: b
+      };
+      return openRoom(cur, true);
+    }
+    var mo = e.target.closest('[data-mrgopt]');
+    if (mo && mrgAsk) {
+      var _mo$dataset$mrgopt$sp = mo.dataset.mrgopt.split('|'),
+        _mo$dataset$mrgopt$sp2 = _slicedToArray(_mo$dataset$mrgopt$sp, 2),
+        f = _mo$dataset$mrgopt$sp2[0],
+        _v = _mo$dataset$mrgopt$sp2[1];
+      mrgAsk[f] = _v;
+      return openRoom(cur, true);
+    }
+    if (e.target.closest('[data-mrgswap]') && mrgAsk) {
+      var p = mrgPlan();
+      if (p) mrgAsk.keep = p.g.id;
+      return openRoom(cur, true);
+    }
+    if (e.target.closest('[data-mrgno]')) {
+      mrgAsk = null;
+      return openRoom(cur, true);
+    }
+    if (e.target.closest('[data-mrggo]') && mrgAsk) {
+      doMerge();
       return;
     }
     var dg = e.target.closest('[data-dupgo]');
@@ -4310,17 +4615,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var ra = e.target.closest('[data-rnadd]');
     if (ra) {
       var _tx2 = $('rn-txt');
-      var _v = (_tx2.value || '').trim().replace(/\s*\n\s*/g, ' ');
-      if (!_v) return;
+      var _v2 = (_tx2.value || '').trim().replace(/\s*\n\s*/g, ' ');
+      if (!_v2) return;
       var _r = R[ra.dataset.rnadd];
       var _d = new Date();
       var rib = (ra.closest('.cmbox') || ra.parentNode).querySelector('[data-ctiss]');
-      var line = "".concat(rib && rib.classList.contains('on') ? 'ISSUE: ' : '').concat(_v, " (").concat(me, ", ").concat(_d.getDate(), " ").concat(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][_d.getMonth()], ")");
+      var line = "".concat(rib && rib.classList.contains('on') ? 'ISSUE: ' : '').concat(_v2, " (").concat(me, ", ").concat(_d.getDate(), " ").concat(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][_d.getMonth()], ")");
       _tx2.value = '';
       _tx2.blur();
       return setRoom(_r.id, {
         note: noteLines(_r).concat(line).join('\n')
-      }, line.indexOf('ISSUE: ') === 0 ? 'Room issue added' : 'Note added', '', _v.slice(0, 120));
+      }, line.indexOf('ISSUE: ') === 0 ? 'Room issue added' : 'Note added', '', _v2.slice(0, 120));
     }
     var cf = e.target.closest('[data-rndone],[data-tvdone]');
     if (cf && !cf.classList.contains('sure')) {
@@ -4347,13 +4652,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }
     var td = e.target.closest('[data-tvdone]');
     if (td) {
-      var _t25 = T.find(function (t) {
+      var _t26 = T.find(function (t) {
         return t.id === td.dataset.tvdone;
       });
-      if (!_t25) return;
-      var ln = cmLines(_t25)[+td.dataset.i] || '';
-      if (isIss(ln)) addLog(_t25.room, "".concat(tvName(_t25), " ").concat(_t25.size ? _t25.size + '"' : '', " issue resolved").replace(/\s+/g, ' ').trim(), issTx(ln).slice(0, 120), 'Resolved');
-      return setTV(_t25.id, 'cmt', cmLines(_t25).filter(function (x, i) {
+      if (!_t26) return;
+      var ln = cmLines(_t26)[+td.dataset.i] || '';
+      if (isIss(ln)) addLog(_t26.room, "".concat(tvName(_t26), " ").concat(_t26.size ? _t26.size + '"' : '', " issue resolved").replace(/\s+/g, ' ').trim(), issTx(ln).slice(0, 120), 'Resolved');
+      return setTV(_t26.id, 'cmt', cmLines(_t26).filter(function (x, i) {
         return i !== +td.dataset.i;
       }).join('\n'));
     }
@@ -4447,29 +4752,29 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
   };
   var nmBusy = false;
-  $('copylog').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
-    var L, _t37;
-    return _regenerator().w(function (_context20) {
-      while (1) switch (_context20.p = _context20.n) {
+  $('copylog').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
+    var L, _t38;
+    return _regenerator().w(function (_context21) {
+      while (1) switch (_context21.p = _context21.n) {
         case 0:
           L = ['Time\tWho\tRoom\tChange\tFrom\tTo'].concat(_toConsumableArray(logs.map(function (l) {
             return [fmt(l.at), l.by || '', rn(l.room), l.what, l.from, l.to].join('\t');
           })));
-          _context20.p = 1;
-          _context20.n = 2;
+          _context21.p = 1;
+          _context21.n = 2;
           return navigator.clipboard.writeText(L.join('\n'));
         case 2:
           $('logmsg').textContent = "Copied ".concat(L.length - 1, " changes");
-          _context20.n = 4;
+          _context21.n = 4;
           break;
         case 3:
-          _context20.p = 3;
-          _t37 = _context20.v;
+          _context21.p = 3;
+          _t38 = _context21.v;
           $('logmsg').textContent = 'Copy blocked here';
         case 4:
-          return _context20.a(2);
+          return _context21.a(2);
       }
-    }, _callee18, null, [[1, 3]]);
+    }, _callee19, null, [[1, 3]]);
   }));
   var photoRoom = null,
     photoTv = '',
@@ -4558,18 +4863,18 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   $('d-file').onchange = function (e) {
     return readCode(e.target, 's-dec', 'd-msg');
   };
-  $('s-save').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27() {
-    var serial, id, doc, old, t, key, d2, f, _i8, _f, _f$_i, k, l, fn, _t58;
-    return _regenerator().w(function (_context29) {
-      while (1) switch (_context29.p = _context29.n) {
+  $('s-save').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28() {
+    var serial, id, doc, old, t, key, d2, f, _i1, _f, _f$_i, k, l, fn, _t59;
+    return _regenerator().w(function (_context30) {
+      while (1) switch (_context30.p = _context30.n) {
         case 0:
           serial = $('s-ser').value.trim();
           if (serial) {
-            _context29.n = 1;
+            _context30.n = 1;
             break;
           }
           $('s-res').textContent = 'Add a serial first';
-          return _context29.a(2);
+          return _context30.a(2);
         case 1:
           id = norm(serial).slice(0, 180);
           doc = {
@@ -4582,32 +4887,32 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             by: me
           };
           if (db) {
-            _context29.n = 2;
+            _context30.n = 2;
             break;
           }
           $('s-res').textContent = 'Saving needs you signed in.';
-          return _context29.a(2);
+          return _context30.a(2);
         case 2:
           old = scans[id];
           t = !old && D.tvs.find(function (t) {
             return hit(t.serial, serial) || hit(t.box, serial);
           });
           $('s-res').textContent = 'Saving…';
-          _context29.p = 3;
-          _context29.n = 4;
+          _context30.p = 3;
+          _context30.n = 4;
           return db.doc(P('scans') + '/' + id).set(doc);
         case 4:
           scans[id] = doc;
           if (old) {
-            _context29.n = 8;
+            _context30.n = 8;
             break;
           }
-          _context29.n = 5;
+          _context30.n = 5;
           return addLog(doc.room, "".concat(doc.size ? doc.size + '" ' : '').concat(serial, " scanned"), t ? rn(t.room) : 'New', rn(doc.room) + (doc.spot ? ' · ' + doc.spot : ''));
         case 5:
           key = t ? t.id : 'scan-' + id;
           if ((tst[key] || {}).del) {
-            _context29.n = 7;
+            _context30.n = 7;
             break;
           }
           d2 = _objectSpread(_objectSpread({}, tst[key] || {}), {}, {
@@ -4619,33 +4924,33 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             at: new Date().toISOString(),
             by: me
           });
-          _context29.n = 6;
+          _context30.n = 6;
           return db.doc(P('tvs') + '/' + key).set(d2);
         case 6:
           tst[key] = d2;
-          _context29.n = 7;
+          _context30.n = 7;
           return addLog(doc.room, "".concat(doc.size ? doc.size + '" ' : '').concat(serial, " delivered"), 'No', 'Yes');
         case 7:
-          _context29.n = 11;
+          _context30.n = 11;
           break;
         case 8:
           f = [['room', 'Room', rn], ['size', 'Size'], ['spot', 'Spot'], ['decoder', 'Decoder']];
-          _i8 = 0, _f = f;
+          _i1 = 0, _f = f;
         case 9:
-          if (!(_i8 < _f.length)) {
-            _context29.n = 11;
+          if (!(_i1 < _f.length)) {
+            _context30.n = 11;
             break;
           }
-          _f$_i = _slicedToArray(_f[_i8], 3), k = _f$_i[0], l = _f$_i[1], fn = _f$_i[2];
+          _f$_i = _slicedToArray(_f[_i1], 3), k = _f$_i[0], l = _f$_i[1], fn = _f$_i[2];
           if (!(String(old[k] || '') !== String(doc[k] || ''))) {
-            _context29.n = 10;
+            _context30.n = 10;
             break;
           }
-          _context29.n = 10;
+          _context30.n = 10;
           return addLog(doc.room, "".concat(serial, " ").concat(l), fn ? fn(old[k]) : old[k], fn ? fn(doc[k]) : doc[k]);
         case 10:
-          _i8++;
-          _context29.n = 9;
+          _i1++;
+          _context30.n = 9;
           break;
         case 11:
           $('s-res').textContent = 'Saved';
@@ -4653,40 +4958,40 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           setTimeout(function () {
             $('sveil').hidden = true;
           }, 600);
-          _context29.n = 13;
+          _context30.n = 13;
           break;
         case 12:
-          _context29.p = 12;
-          _t58 = _context29.v;
+          _context30.p = 12;
+          _t59 = _context30.v;
           $('s-res').textContent = 'Not saved. Try again.';
         case 13:
-          return _context29.a(2);
+          return _context30.a(2);
       }
-    }, _callee27, null, [[3, 12]]);
+    }, _callee28, null, [[3, 12]]);
   }));
-  $('copy').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee29() {
-    var lines, _t61;
-    return _regenerator().w(function (_context31) {
-      while (1) switch (_context31.p = _context31.n) {
+  $('copy').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee30() {
+    var lines, _t62;
+    return _regenerator().w(function (_context32) {
+      while (1) switch (_context32.p = _context32.n) {
         case 0:
           lines = ['Serial\tSize\tRoom\tSpot\tDecoder\tTime'].concat(_toConsumableArray(Object.values(scans).map(function (s) {
             return [s.serial, s.size, rn(s.room), s.spot, s.decoder, s.at].join('\t');
           })));
-          _context31.p = 1;
-          _context31.n = 2;
+          _context32.p = 1;
+          _context32.n = 2;
           return navigator.clipboard.writeText(lines.join('\n'));
         case 2:
           $('copymsg').textContent = "Copied ".concat(lines.length - 1, " scans");
-          _context31.n = 4;
+          _context32.n = 4;
           break;
         case 3:
-          _context31.p = 3;
-          _t61 = _context31.v;
+          _context32.p = 3;
+          _t62 = _context32.v;
           $('copymsg').textContent = 'Copy blocked here';
         case 4:
-          return _context31.a(2);
+          return _context32.a(2);
       }
-    }, _callee29, null, [[1, 3]]);
+    }, _callee30, null, [[1, 3]]);
   }));
   $('yr').onchange = function () {
     Y = $('yr').value;
@@ -4700,50 +5005,52 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     phs = {};
     stk = {};
     accs = {};
+    mrg = {};
+    mrgAsk = null;
     logs = [];
     render();
     subscribe();
   };
   var yrArm = 0;
-  $('newyr').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee30() {
-    var ny, _i9, _Object$entries, _Object$entries$_i, id, o, from, _t62;
-    return _regenerator().w(function (_context32) {
-      while (1) switch (_context32.p = _context32.n) {
+  $('newyr').onclick = /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee31() {
+    var ny, _i10, _Object$entries, _Object$entries$_i, id, o, from, _t63;
+    return _regenerator().w(function (_context33) {
+      while (1) switch (_context33.p = _context33.n) {
         case 0:
           if (db) {
-            _context32.n = 1;
+            _context33.n = 1;
             break;
           }
           $('logmsg').textContent = 'Needs you signed in.';
-          return _context32.a(2);
+          return _context33.a(2);
         case 1:
           ny = String(_callSpread(Math.max, Math, _toConsumableArray(years.map(Number)).concat([+Y])) + 1);
           if (!(Date.now() - yrArm > 5000)) {
-            _context32.n = 2;
+            _context33.n = 2;
             break;
           }
           yrArm = Date.now();
           $('logmsg').textContent = "Tap again to start ".concat(ny, ". Room counts and notes carry over. Ticks, scans and photos start fresh. ").concat(Y, " stays as it is.");
-          return _context32.a(2);
+          return _context33.a(2);
         case 2:
           yrArm = 0;
           $('logmsg').textContent = 'Starting ' + ny + '…';
-          _context32.p = 3;
-          _context32.n = 4;
+          _context33.p = 3;
+          _context33.n = 4;
           return db.doc('years/' + ny).set({
             from: Y,
             at: new Date().toISOString(),
             by: me
           });
         case 4:
-          _i9 = 0, _Object$entries = Object.entries(ov);
+          _i10 = 0, _Object$entries = Object.entries(ov);
         case 5:
-          if (!(_i9 < _Object$entries.length)) {
-            _context32.n = 7;
+          if (!(_i10 < _Object$entries.length)) {
+            _context33.n = 7;
             break;
           }
-          _Object$entries$_i = _slicedToArray(_Object$entries[_i9], 2), id = _Object$entries$_i[0], o = _Object$entries$_i[1];
-          _context32.n = 6;
+          _Object$entries$_i = _slicedToArray(_Object$entries[_i10], 2), id = _Object$entries$_i[0], o = _Object$entries$_i[1];
+          _context33.n = 6;
           return db.doc("years/".concat(ny, "/rooms/").concat(id)).set({
             need: o.need || {},
             dec: o.dec || {},
@@ -4754,8 +5061,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             by: me
           });
         case 6:
-          _i9++;
-          _context32.n = 5;
+          _i10++;
+          _context33.n = 5;
           break;
         case 7:
           from = Y;
@@ -4763,7 +5070,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           try {
             localStorage.setItem('qtc-year', Y);
           } catch (e) {}
-          _context32.n = 8;
+          _context33.n = 8;
           return addLog('', "Year ".concat(ny, " started"), from, ny);
         case 8:
           scans = {};
@@ -4775,23 +5082,23 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           render();
           subscribe();
           $('logmsg').textContent = '';
-          _context32.n = 10;
+          _context33.n = 10;
           break;
         case 9:
-          _context32.p = 9;
-          _t62 = _context32.v;
+          _context33.p = 9;
+          _t63 = _context33.v;
           $('logmsg').textContent = 'Not started. You may only have view access.';
         case 10:
-          return _context32.a(2);
+          return _context33.a(2);
       }
-    }, _callee30, null, [[3, 9]]);
+    }, _callee31, null, [[3, 9]]);
   }));
   try {
     var v = localStorage.getItem('qtc-view');
     if (v && $('v-' + v)) setView(v);
   } catch (e) {}
   drawYears();
-  var APPV = '38';
+  var APPV = '39';
   var vChk = 0;
   verCheck();
   document.addEventListener('visibilitychange', function () {
