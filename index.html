@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QTC TV map</title>
+<title>QTC TV map</title><link rel="icon" href="lt-icon.png"><link rel="apple-touch-icon" href="lt-icon.png"><meta name="theme-color" content="#09205e">
 <meta name="robots" content="noindex,nofollow"><meta name="x" content="A phone-friendly clickable floor plan of a tennis venue that shows which TVs go in each room, with sizes, serial numbers, box serials and decoders. Tap a room to open its list, or photograph a barcode to log a TV into a room. Works like an asset tracker or install checklist laid over a site map.">
 <style>
-:root{--bg:#eef2f7;--ink:#13233a;--mut:#5a6b82;--card:#fff;--line:#d6dde8;--blue:#1f5fbf;--ball:#d4ec2c;--ok:#1e9e5a;--warn:#d98a00;--bad:#d23b3b}
+@font-face{font-family:"Montserrat";src:url("fonts/Montserrat-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"Eurostile Extended";src:url("fonts/EurostileExtended-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+:root{--bg:#f4f6fa;--ink:#09205e;--mut:#5a6585;--card:#fff;--line:#e8ebf2;--blue:#09205e;--ball:#c3d82d;--ok:#8dc63f;--warn:#f2b81c;--bad:#e5484d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:90px}
 button,input,select{font:inherit;color:inherit}
@@ -29,9 +30,9 @@ main{max-width:1240px;margin:0 auto;padding:12px}
 .map img{display:block;width:100%;height:auto}
 .hs{position:absolute;border:2px solid var(--blue);background:rgba(31,95,191,.12);border-radius:6px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .hs.none{border-style:dashed;border-color:#8a97a8;background:rgba(138,151,168,.08)}
-.hs.g{border-color:var(--ok);background:rgba(30,158,90,.42)}
-.hs.o{border-color:var(--warn);background:rgba(217,138,0,.42)}
-.hs.r{border-color:var(--bad);background:rgba(210,59,59,.36)}
+.hs.g{border-color:var(--ok);background:rgba(141,198,63,.45)}
+.hs.o{border-color:var(--warn);background:rgba(242,184,28,.45)}
+.hs.r{border-color:var(--bad);background:rgba(229,72,77,.36)}
 .hs.area{border-color:#13233a;background:rgba(212,236,44,.28)}
 .hs.door{border-radius:50%;z-index:2}.hs.door span{font-size:9px;padding:0 3px}.hs span{background:var(--blue);color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:1px 6px;line-height:1.4;white-space:nowrap}
 .hs.none span{background:#8a97a8}.hs.g span{background:var(--ok)}.hs.o span{background:var(--warn)}.hs.r span{background:var(--bad)}.hs.area span{background:#13233a}
@@ -94,11 +95,54 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 .ph .pk{position:absolute;left:4px;bottom:4px;background:rgba(19,35,58,.75);color:#fff;font-size:11px;border-radius:6px;padding:0 5px}.ph .pk.wait{left:auto;right:4px;background:var(--warn)}
 #flash{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:700;padding:8px 16px;border-radius:20px;z-index:40;font-size:15px}#flash.bad{background:var(--bad)}#flash[hidden]{display:none}
 .dupw{background:#fff4f4;border:1px solid #f1c4c4;border-radius:8px;padding:6px 8px;margin:6px 0}.dupr{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;font-size:14px}button.flag{border:0;font:inherit;cursor:pointer}.ck2.rc{display:flex;margin:8px 0;font-weight:600}.tvc{display:flex;align-items:center;gap:6px}.tvc .tvsum{flex:1;min-width:0}.tvck{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;padding:8px 4px}.tvck input{width:22px;height:22px}
-.tvok{color:#16a34a;font-size:22px;font-weight:800;padding:0 8px;line-height:1}.sf{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}.sf.on{background:#fff;color:#1e3a8a}.sf.clr{opacity:.85}</style>
+.tvok{color:#16a34a;font-size:22px;font-weight:800;padding:0 8px;line-height:1}.sf{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}.sf.on{background:#fff;color:#1e3a8a}.sf.clr{opacity:.85}
+/* LT design system */
+body{font-family:Montserrat,"Century Gothic",-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+header{background:#09205e}
+h1{font-family:"Eurostile Extended","Century Gothic",sans-serif;font-weight:700;text-transform:uppercase;font-size:18px;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+h1 .logo{height:26px;width:auto;display:block;padding-right:10px;border-right:1px solid rgba(255,255,255,.3)}
+h2{text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700;color:var(--mut)}
+.btn{border-radius:8px;border-color:var(--line);color:var(--ink)}.btn:hover{border-color:#7d88a3}
+.btn.pri{background:#09205e;border-color:#09205e;color:#fff}.btn.pri:hover{background:#152f80}
+.btn.on{background:#8dc63f;border-color:#8dc63f;color:#09205e}
+.search,.in{border-radius:8px;border-color:#d9dde7}.search:focus,.in:focus{border-color:#09205e;outline:0}
+.list{border-radius:12px;box-shadow:0 1px 2px rgba(9,32,94,.04),0 16px 40px -24px rgba(9,32,94,.18)}
+.tv .ser{font-family:Montserrat,"Century Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.pill{background:#eef1f8;color:#09205e}.pill.ok,.pill.warn{color:#09205e}
+.flag{color:#09205e;border-radius:5px}.flag.bad{color:#fff}.flag.ok{color:#09205e}.flag.g{background:#7d88a3;color:#fff}
+.dot{background:#7d88a3}
+.hs{border-color:#09205e;background:rgba(9,32,94,.10)}.hs span{background:#09205e}
+.hs.none{border-color:#7d88a3;background:rgba(125,136,163,.08)}.hs.none span{background:#7d88a3}
+.hs.g span,.hs.o span{color:#09205e}
+.hs.area{border-color:#09205e;background:rgba(195,216,45,.28)}.hs.area span{background:#09205e}
+.map.q .hs.hit{background:rgba(195,216,45,.6);border-color:#09205e}.hs.hit{outline-color:#09205e}
+@-webkit-keyframes qp{50%{outline-color:rgba(9,32,94,.2)}}@keyframes qp{50%{outline-color:rgba(9,32,94,.2)}}
+.slot.drop,.btn.drop{border-color:#09205e;background:rgba(195,216,45,.3)}
+.veil{background:rgba(255,255,255,.55)}
+.sheet{background:#fff;color:var(--ink);box-shadow:0 2px 4px rgba(9,32,94,.04),0 24px 48px -16px rgba(9,32,94,.24)}
+.sh h3{font-weight:700}
+.x{background:#eef1f8;color:#09205e}
+.note{background:#f4f6fa}
+.cm{border-left:1px solid var(--line);background:#eef1f8}.cm.done{background:#fff}
+.dupw{background:#f8d7d3;border-color:#f8d7d3;color:#a1271b}
+.ck2{border-radius:8px}.ck2.on{border-color:#8dc63f;background:rgba(141,198,63,.15)}
+.slot{border-radius:8px;border-color:#7d88a3}.slot.on{border-color:#8dc63f;background:rgba(141,198,63,.15);color:#09205e}
+.ph .rm,.ph .pk{background:rgba(9,32,94,.8)}.ph .pk.wait{background:#f2b81c;color:#09205e}.ph .rm.sure{background:#e5484d}
+.qn{color:#09205e}
+#flash{background:#09205e}#flash.bad{background:#e5484d}
+.fab{background:#09205e;color:#fff;box-shadow:0 2px 4px rgba(9,32,94,.04),0 24px 48px -16px rgba(9,32,94,.24)}
+table.stk td.ok{color:#2f5a0c}table.stk td.bad{color:#a1271b}
+.sf{border-radius:999px}.sf.on{color:#09205e}
+.tvok{display:inline-block;width:24px;height:24px;border-radius:5px;background:#8dc63f url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px 14px no-repeat;color:transparent;overflow:hidden;font-size:0;padding:0;margin:0 6px;flex:none;vertical-align:middle}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin:0;flex:none;border-radius:4px;border:2px solid #09205e;background:#fff;cursor:pointer;vertical-align:middle}
+input[type=checkbox]:checked{background:#09205e url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px 14px no-repeat}
+input[type=checkbox]:disabled{opacity:.4}
+:focus-visible{outline:2px solid #09205e;outline-offset:2px}header :focus-visible{outline-color:#c3d82d}
+</style>
 </head>
 <body>
 <header>
-<select class="yr" id="yr" aria-label="Year"><option>2027</option></select><button class="yr" id="who" style="margin-right:6px" aria-label="Sign out">Me</button><h1>QTC TVs</h1>
+<select class="yr" id="yr" aria-label="Year"><option>2027</option></select><button class="yr" id="who" style="margin-right:6px" aria-label="Sign out">Me</button><h1><img class="logo" src="lt-logo.png" alt="Leading Technology">QTC TVs</h1>
 <div class="prog" id="prog"></div><div class="stats" id="stats">Loading</div>
 <nav role="tablist">
 <button data-v="l1" aria-selected="true">Level 1</button>
@@ -116,12 +160,12 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 <section class="view" id="v-l1">
 <div class="tools"><span class="small sp">Level 1 evac plan</span><button class="btn sm" data-z="-1">-</button><button class="btn sm" data-z="1">+</button></div>
 <div class="mapwrap"><div class="map" id="m-l1"><img src="l1.jpg" alt="Level 1 floor plan"></div></div>
-<div class="leg"><span><i style="border-color:var(--ok);background:rgba(30,158,90,.42)"></i>Ready</span><span><i style="border-color:var(--warn);background:rgba(217,138,0,.42)"></i>Part done</span><span><i style="border-color:var(--bad);background:rgba(210,59,59,.36)"></i>Empty</span><span><i style="border-color:#8a97a8;border-style:dashed"></i>No TVs</span></div>
+<div class="leg"><span><i style="border-color:var(--ok);background:rgba(141,198,63,.45)"></i>Ready</span><span><i style="border-color:var(--warn);background:rgba(242,184,28,.45)"></i>Part done</span><span><i style="border-color:var(--bad);background:rgba(229,72,77,.36)"></i>Empty</span><span><i style="border-color:#7d88a3;border-style:dashed"></i>No TVs</span></div>
 </section>
 <section class="view" id="v-site" hidden>
 <div class="tools"><span class="small sp">Site map</span><button class="btn sm" data-z="-1">-</button><button class="btn sm" data-z="1">+</button></div>
 <div class="mapwrap"><div class="map" id="m-site"><img src="site.png" alt="Site map"></div></div>
-<div class="leg"><span><i style="border-color:#13233a"></i>Area</span><span>Other areas: Rooms tab</span></div>
+<div class="leg"><span><i style="border-color:#09205e"></i>Area</span><span>Other areas: Rooms tab</span></div>
 </section>
 <section class="view" id="v-rooms" hidden>
 <div id="roomlist"></div>
@@ -180,6 +224,6 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 <script src="zxing.min.js" defer></script>
 <script src="poly.js"></script>
 <script src="config.js"></script>
-<script src="app.es5.js?v=22"></script>
+<script src="app.es5.js?v=23"></script>
 </body>
 </html>
