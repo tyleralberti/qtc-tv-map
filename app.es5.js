@@ -3574,7 +3574,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   }
   var doorOf = function doorOf(t) {
     var m = /^door\s*(\d+)/i.exec(t && t.spot || '');
-    return m ? 'Door ' + m[1] : '';
+    return m ? 'PRA Door ' + m[1] : '';
   };
   var tvName = function tvName(t) {
     return doorOf(t) || (t && t.no ? 'TV ' + t.no : '');
