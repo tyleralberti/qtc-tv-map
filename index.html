@@ -145,6 +145,42 @@ textarea{font:inherit;color:inherit}nav{scrollbar-width:none;-ms-overflow-style:
 .ph .rm{width:34px;height:34px;font-size:20px}
 .lbl{font-size:12px;font-weight:700;color:#09205e;align-self:center;margin-right:2px}
 .cm .btn.sure{background:#e5484d;border-color:#e5484d;color:#fff}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}
+.meta .btn.sm{min-height:34px;font-size:13px;flex:none}
+.sum{background:#f3f5fa;border-radius:12px;padding:4px 10px;margin:0 0 4px}
+.sum .chips{margin:6px 0}
+.lbl{min-width:66px}
+#sheet h2{margin-top:22px}
+.prog{margin-left:auto;font-size:13px;font-weight:700;color:var(--mut);background:#eef1f8;border-radius:20px;padding:2px 9px;flex:none}
+.prog.part{background:#fff4d6;color:#7a5600}
+.tv .top .tvok,.tvsum .tvok{margin-left:auto}
+.trow{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.trow .rl{width:66px;flex:none;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#09205e}
+.trow .in{min-height:40px;letter-spacing:.02em}
+.tv .cks{margin-top:6px;gap:6px;flex-wrap:nowrap}
+.tv .ck2{min-height:38px;font-size:14px;padding:0 6px;gap:6px;flex:1 1 0;min-width:0;justify-content:center}
+.tv .ck2 input{width:18px;height:18px;margin:0;flex:none}
+.tiles{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tile{position:relative;width:72px;height:64px;border:1px dashed #7d88a3;border-radius:8px;background:#fff;color:#09205e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;cursor:pointer;overflow:hidden;font:inherit}
+.tile svg{width:22px;height:22px}
+.tile .tl{font-size:11px;font-weight:600;line-height:1}
+.tile.on{border:1px solid var(--ok)}
+.tile.on img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.tile.on .tl{position:absolute;left:3px;bottom:3px;background:rgba(9,32,94,.8);color:#fff;border-radius:5px;padding:2px 4px;font-size:10px}
+.tile .rm{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;background:rgba(9,32,94,.8);color:#fff;font-size:15px;line-height:24px;text-align:center}
+.tile .rm.sure{width:auto;padding:0 6px;border-radius:12px;background:#e5484d;font-size:11px;font-weight:700}
+.tile.drop,.addt.drop{border:2px solid #e6007e;background:rgba(230,0,126,.12)}
+.tv .cmw{margin-top:10px}
+.tv textarea.in{min-height:38px;padding:8px 10px;font-size:15px}
+.ctg.on{background:#e5484d;border-color:#e5484d;color:#fff}
+.addt{height:90px;border:1px dashed #7d88a3;border-radius:8px;background:#fff;color:#09205e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+.addt svg{width:26px;height:26px}
+.mtr{display:flex;align-items:center;gap:6px;flex:none}
+.mtr .bar{width:48px;height:6px;border-radius:3px;background:#e6e9f0;overflow:hidden;display:block}
+.mtr .bar i{display:block;height:100%;background:var(--warn)}
+.mtr b{font-size:13px;color:#09205e;min-width:30px;text-align:right}
+.row.mute .nm{color:var(--mut);font-weight:500}
+.ib{display:inline-block;width:16px;height:16px;border-radius:50%;background:#e5484d;color:#fff;font-size:11px;font-weight:800;line-height:16px;text-align:center;vertical-align:1px;margin-left:2px}
 </style>
 </head>
 <body>
@@ -231,6 +267,6 @@ textarea{font:inherit;color:inherit}nav{scrollbar-width:none;-ms-overflow-style:
 <script src="zxing.min.js" defer></script>
 <script src="poly.js"></script>
 <script src="config.js"></script>
-<script src="app.es5.js?v=29"></script>
+<script src="app.es5.js?v=30"></script>
 </body>
 </html>
