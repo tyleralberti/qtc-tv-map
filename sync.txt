@@ -452,7 +452,20 @@ function lockComplete_(sh, c) {
   var have = sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).some(function (p) {
     return p.getDescription() === tag;
   });
-  if (have) return;
-  var rows = Math.max(sh.getMaxRows() - 3, 1);
-  sh.getRange(4, c.done, rows, 1).protect().setDescription(tag).setWarningOnly(true);
+  var rows = Math.max(sh.getLastRow() - 3, 1);
+  var rng = sh.getRange(4, c.done, rows, 1);
+  if (!have) rng.protect().setDescription(tag).setWarningOnly(true);
+  // Grey while not complete, green once complete.
+  var top = sh.getRange(4, c.done).getA1Notation();
+  var rules = sh.getConditionalFormatRules();
+  var done = rules.some(function (r) {
+    var rs = r.getRanges();
+    return rs.length && rs[0].getRow() === 4 && rs[0].getColumn() === c.done;
+  });
+  if (done) return;
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=' + top + '=TRUE')
+    .setBackground('#b7e1cd').setFontColor('#137333').setRanges([rng]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=' + top + '<>TRUE')
+    .setBackground('#efefef').setFontColor('#b7b7b7').setRanges([rng]).build());
+  sh.setConditionalFormatRules(rules);
 }
