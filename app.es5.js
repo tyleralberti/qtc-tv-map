@@ -1439,7 +1439,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var oc = D.rooms.filter(function (r) {
       return openCm(r.id).length;
     });
-    $('issuelist').innerHTML = (oc.length ? "<h2>Open comments ".concat(oc.length, "</h2><div class=\"list\">").concat(oc.map(function (r) {
+    var it = T.filter(function (t) {
+      return issuesOf(t).length;
+    });
+    $('issuelist').innerHTML = (it.length ? "<h2>Open TV issues ".concat(it.reduce(function (a, t) {
+      return a + issuesOf(t).length;
+    }, 0), "</h2><div class=\"list\">").concat(it.map(function (t) {
+      return "<button class=\"row\" data-r=\"".concat(esc(t.room), "\"><span class=\"itag\">Issue</span><span class=\"nm\">").concat(esc((R[t.room] || {}).name || t.room), "<span class=\"sub\">").concat(esc(tvName(t) + ' ' + (t.size ? t.size + '"' : '') + ': ' + issTx(issuesOf(t)[0]).slice(0, 80)), "</span></span><span class=\"pill\">").concat(issuesOf(t).length, "</span></button>");
+    }).join(''), "</div>") : '') + (oc.length ? "<h2>Open comments ".concat(oc.length, "</h2><div class=\"list\">").concat(oc.map(function (r) {
       return "<button class=\"row\" data-r=\"".concat(esc(r.id), "\"><i class=\"cmd\"></i><span class=\"nm\">").concat(esc(r.name), "<span class=\"sub\">").concat(esc((openCm(r.id)[0].tvl ? openCm(r.id)[0].tvl + ': ' : '') + openCm(r.id)[0].text.slice(0, 80)), "</span></span><span class=\"pill\">").concat(openCm(r.id).length, "</span></button>");
     }).join(''), "</div>") : '') + groups.map(function (_ref3) {
       var _ref4 = _slicedToArray(_ref3, 2),
@@ -1503,8 +1510,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   };
   var tvCm = function tvCm(t) {
     return cmLines(t).map(function (x, i) {
-      return "<div class=\"cm\"><div><i class=\"cmd\"></i> ".concat(esc(x), "</div><button class=\"btn sm\" data-tvdone=\"").concat(esc(t.id), "\" data-i=\"").concat(i, "\">Done</button></div>");
-    }).join('') + "<div class=\"cmw\"><textarea class=\"in cmtx\" rows=\"1\" placeholder=\"Comment on this TV\"></textarea><button class=\"btn sm\" data-tvadd=\"".concat(esc(t.id), "\">Post</button></div>");
+      return isIss(x) ? "<div class=\"cm iss\"><div><span class=\"itag\">Issue</span> ".concat(esc(issTx(x)), "</div><button class=\"btn sm\" data-tvdone=\"").concat(esc(t.id), "\" data-i=\"").concat(i, "\">Resolved</button></div>") : "<div class=\"cm gen\"><div><i class=\"cmd\"></i> ".concat(esc(x), "</div><button class=\"btn sm\" data-tvdone=\"").concat(esc(t.id), "\" data-i=\"").concat(i, "\">Done</button></div>");
+    }).join('') + "<div class=\"ctype\" role=\"radiogroup\" aria-label=\"Comment type\"><button class=\"ct on\" data-ct=\"gen\" role=\"radio\" aria-checked=\"true\">General</button><button class=\"ct\" data-ct=\"iss\" role=\"radio\" aria-checked=\"false\">Issue</button></div><div class=\"cmw\"><textarea class=\"in cmtx\" rows=\"1\" placeholder=\"Comment on this TV\"></textarea><button class=\"btn sm\" data-tvadd=\"".concat(esc(t.id), "\">Post</button></div>");
   };
   var cmHtml = function cmHtml(id, tv) {
     var l = Object.keys(cms).map(function (k) {
@@ -2147,7 +2154,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   };
   var makeReport = /*#__PURE__*/function () {
     var _makeReport = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
-      var m, J, pdf, W, M, BOT, _y, LT, FB, FD, ink, navy, room, line, rs, st, need, dn, dl, ok, ddl, dok, tot, pc, lg, lw, order, lastA, jobs, _iterator3, _step3, _loop2, sd, _lg, k, j, im, sc, n, _k, u, d, fn, _t29, _t30, _t31, _t32;
+      var m, J, pdf, W, M, BOT, _y, LT, FB, FD, ink, navy, room, line, rs, st, need, dn, dl, ok, ddl, dok, tot, pc, lg, lw, order, lastA, jobs, _iterator3, _step3, _loop2, it, _rs, sd, _lg, k, j, im, sc, n, _k, u, d, fn, _t29, _t30, _t31, _t32;
       return _regenerator().w(function (_context16) {
         while (1) switch (_context16.p = _context16.n) {
           case 0:
@@ -2290,7 +2297,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                       line("".concat(tvName(t), " ").concat(t.size ? t.size + '"' : '', "   TV serial: ").concat(t.ser || '-', "   Decoder: ").concat(t.dec || '-'), 10, 1, 0.3);
                       line("TV Delivered ".concat(yn(t.del), ", TV Installed ").concat(yn(t.inst)).concat(t.dec || i < s.dn ? ". Decoder Delivered ".concat(yn(t.ddel), ", Decoder Installed ").concat(yn(t.dinst), ", Decoder HDMI Installed ").concat(yn(t.hdel)) : ''), 9, 0, 0.3);
                       cmLines(t).forEach(function (c) {
-                        return line('Comments: ' + c, 9, 0, 0.3);
+                        return line(isIss(c) ? 'OPEN ISSUE: ' + issTx(c) : 'Comments: ' + c, 9, isIss(c) ? 1 : 0, 0.3);
                       });
                       _y += 1;
                     });
@@ -2370,6 +2377,28 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             _iterator3.f();
             return _context16.f(14);
           case 15:
+            it = T.filter(function (t) {
+              return issuesOf(t).length;
+            });
+            pdf.addPage();
+            _y = M + 6;
+            line('OPEN ISSUES', 14, 1, 3, FD);
+            if (!it.length) line('No open issues', 9, 0, 0.5);
+            it.forEach(function (t) {
+              return issuesOf(t).forEach(function (c) {
+                return line("".concat((R[t.room] || {}).name || t.room, "  -  ").concat(tvName(t), " ").concat(t.size ? t.size + '"' : '', "  -  ").concat(issTx(c)), 9, 0, 0.4);
+              });
+            });
+            _rs = logs.filter(function (l) {
+              return /issue resolved$/.test(l.what || '');
+            });
+            if (_rs.length) {
+              _y += 3;
+              line("Resolved issues (".concat(_rs.length, ")"), 11, 1, 1.5);
+              _rs.forEach(function (l) {
+                return line("".concat(fmt(l.at), "  ").concat(l.by || '', "  -  ").concat(rn(l.room), ": ").concat(l.what.replace(/ issue resolved$/, ''), "  -  ").concat(l.from || ''), 9, 0, 0.4);
+              });
+            }
             sd = stockData();
             pdf.addPage();
             _y = M + 6;
@@ -3220,6 +3249,29 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }).join('');
     $('newyr').textContent = 'Start ' + (_callSpread(Math.max, Math, _toConsumableArray(ys.map(Number))) + 1);
   };
+  var verCheck = function verCheck() {
+    if (Date.now() - vChk < 60000) return;
+    vChk = Date.now();
+    try {
+      fetch('version.txt?' + Date.now(), {
+        cache: 'no-store'
+      }).then(function (r) {
+        return r.ok ? r.text() : '';
+      }).then(function (v) {
+        v = String(v || '').trim();
+        if (!v || v === APPV || qn) return;
+        var tried = '';
+        try {
+          tried = sessionStorage.getItem('qtcv') || '';
+        } catch (e) {}
+        if (tried === v) return;
+        try {
+          sessionStorage.setItem('qtcv', v);
+        } catch (e) {}
+        location.replace(location.pathname + '?nc=' + v);
+      }).catch(function () {});
+    } catch (e) {}
+  };
   var subscribe = function subscribe() {
     subs.forEach(function (u) {
       try {
@@ -3820,6 +3872,15 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return x.trim();
     }).filter(Boolean);
   };
+  var isIss = function isIss(x) {
+    return /^issue\s*:/i.test(x);
+  };
+  var issTx = function issTx(x) {
+    return x.replace(/^issue\s*:\s*/i, '');
+  };
+  var issuesOf = function issuesOf(t) {
+    return cmLines(t).filter(isIss);
+  };
   var purl = function purl(p) {
     return p.url && (/^https:\/\//.test(p.url) || /^data:image\/jpeg;base64,/.test(p.url)) ? p.url : '';
   };
@@ -3931,7 +3992,19 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       if (!_t22) return;
       tx.value = '';
       var d = new Date();
-      return setTV(_t22.id, 'cmt', cmLines(_t22).concat("".concat(v, " (").concat(me, ", ").concat(d.getDate(), " ").concat(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()], ")")).join('\n'));
+      var iss = !!(ta.parentNode.previousElementSibling && ta.parentNode.previousElementSibling.querySelector('.ct.on[data-ct="iss"]'));
+      return setTV(_t22.id, 'cmt', cmLines(_t22).concat("".concat(iss ? 'ISSUE: ' : '').concat(v, " (").concat(me, ", ").concat(d.getDate(), " ").concat(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()], ")")).join('\n'));
+    }
+    var ctb = e.target.closest('[data-ct]');
+    if (ctb) {
+      ctb.parentNode.querySelectorAll('.ct').forEach(function (x) {
+        var on = x === ctb;
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      var _tx = ctb.parentNode.nextElementSibling && ctb.parentNode.nextElementSibling.querySelector('textarea');
+      if (_tx) _tx.placeholder = ctb.dataset.ct === 'iss' ? 'Describe the issue' : 'Comment on this TV';
+      return;
     }
     var to = e.target.closest('[data-tvopen]');
     if (to) {
@@ -3945,13 +4018,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }
     var ra = e.target.closest('[data-rnadd]');
     if (ra) {
-      var _tx = $('rn-txt');
-      var _v = (_tx.value || '').trim().replace(/\s*\n\s*/g, ' ');
+      var _tx2 = $('rn-txt');
+      var _v = (_tx2.value || '').trim().replace(/\s*\n\s*/g, ' ');
       if (!_v) return;
       var _r = R[ra.dataset.rnadd];
       var _d = new Date();
       var line = "".concat(_v, " (").concat(me, ", ").concat(_d.getDate(), " ").concat(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][_d.getMonth()], ")");
-      _tx.value = '';
+      _tx2.value = '';
       return setRoom(_r.id, {
         note: noteLines(_r).concat(line).join('\n')
       }, 'Note added', '', _v.slice(0, 120));
@@ -3973,6 +4046,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         return t.id === td.dataset.tvdone;
       });
       if (!_t23) return;
+      var ln = cmLines(_t23)[+td.dataset.i] || '';
+      if (isIss(ln)) addLog(_t23.room, "".concat(tvName(_t23), " ").concat(_t23.size ? _t23.size + '"' : '', " issue resolved").replace(/\s+/g, ' ').trim(), issTx(ln).slice(0, 120), 'Resolved');
       return setTV(_t23.id, 'cmt', cmLines(_t23).filter(function (x, i) {
         return i !== +td.dataset.i;
       }).join('\n'));
@@ -4411,6 +4486,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (v && $('v-' + v)) setView(v);
   } catch (e) {}
   drawYears();
+  var APPV = '27';
+  var vChk = 0;
+  verCheck();
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) verCheck();
+  });
   login().then(function () {
     return window.QTCDATA ? window.QTCDATA() : fetch('data.json').then(function (r) {
       return r.json();
