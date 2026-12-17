@@ -905,7 +905,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
     D.rooms.forEach(function (b) {
       var r = R[b.id];
-      if (!r || r.perm) return;
+      if (!r) return;
       SZ.forEach(function (z) {
         var n = +r.need[z] || 0;
         var have = out.filter(function (t) {
@@ -925,6 +925,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           slot: true
         });
       });
+    });
+    out.forEach(function (t) {
+      var r = R[t.room];
+      if (r && (r.perm || (r.pz || []).includes(String(t.size))) && !t.flags.includes('perm') && !t.flags.includes('notv')) t.flags.push('perm');
     });
     out.forEach(function (t) {
       var k = tst[t.id] || {},
@@ -1130,6 +1134,20 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         });
         b.onclick = function () {
           return openArea(h.a);
+        };
+      } else if (h.door && R[h.r]) {
+        var dt = T.filter(function (t) {
+          return t.room === h.r && new RegExp('door\\s*' + h.door + '\\b', 'i').test(t.spot || '');
+        });
+        var ok = dt.filter(function (t) {
+          return t.inst;
+        }).length;
+        b.classList.add('door', !dt.length ? 'none' : ok >= dt.length ? 'g' : dt.some(function (t) {
+          return t.del;
+        }) ? 'o' : 'r');
+        lab = 'D' + h.door;
+        b.onclick = function () {
+          return openRoom(h.r);
         };
       } else if (h.r && R[h.r]) {
         var _s = roomStat(R[h.r]);
@@ -3300,6 +3318,70 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     y: 29.5,
     w: 6.5,
     h: 8.5
+  }, {
+    n: 'Door 1',
+    r: 'pra-doors',
+    door: 1,
+    x: 54.5,
+    y: 38.0,
+    w: 3.4,
+    h: 4.6
+  }, {
+    n: 'Door 2',
+    r: 'pra-doors',
+    door: 2,
+    x: 50.4,
+    y: 45.0,
+    w: 3.4,
+    h: 4.6
+  }, {
+    n: 'Door 3',
+    r: 'pra-doors',
+    door: 3,
+    x: 50.4,
+    y: 55.0,
+    w: 3.4,
+    h: 4.6
+  }, {
+    n: 'Door 4',
+    r: 'pra-doors',
+    door: 4,
+    x: 54.5,
+    y: 62.1,
+    w: 3.4,
+    h: 4.6
+  }, {
+    n: 'Door 5',
+    r: 'pra-doors',
+    door: 5,
+    x: 60.7,
+    y: 62.1,
+    w: 3.4,
+    h: 4.6
+  }, {
+    n: 'Door 6',
+    r: 'pra-doors',
+    door: 6,
+    x: 64.8,
+    y: 55.0,
+    w: 3.4,
+    h: 4.6
+  }, {
+    n: 'Door 7',
+    r: 'pra-doors',
+    door: 7,
+    x: 64.8,
+    y: 45.0,
+    w: 3.4,
+    h: 4.6
+  }, {
+    n: 'Door 8',
+    r: 'pra-doors',
+    door: 8,
+    x: 60.7,
+    y: 38.0,
+    w: 3.4,
+    h: 4.6
   }];
   var CK = function CK(t, f, l) {
     return "<label class=\"ck2".concat(t[f] ? ' on' : '', "\"><input type=\"checkbox\" data-tk=\"").concat(esc(t.id), "\" data-f=\"").concat(f, "\" ").concat(t[f] ? 'checked' : '', " ").concat(t.flags.includes('perm') && (f === 'inst' || f === 'del') ? 'disabled' : '', "> ").concat(l, "</label>");
@@ -3311,7 +3393,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     unassigned: ['No room', ''],
     twin: ['Two on one spot', ''],
     guess: ['Room match is a guess', 'g'],
-    perm: ['Permanent', 'ok'],
+    perm: ['Installed in Venue', 'ok'],
     scan: ['Scanned', 'ok'],
     new: ['Not in sheet', '']
   };
