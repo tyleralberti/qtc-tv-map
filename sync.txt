@@ -320,6 +320,7 @@ function front_(ss, base, seen) {
   var c = setupFront_(ss, sh), n = 0, rooms = rooms_(base);
   var rdocs = {}; (rpc_('qtc_list', {p_pass: pass_(), p_col: RCOL}) || []).forEach(function (r) { rdocs[r.path.split('/').pop()] = r.data || {}; });
   var map = frontMap_(sh, c, base);
+  try { lockComplete_(sh, c); } catch (e) { console.log("lock: " + e); }
   // App to sheet: rooms changed in the app since the last run.
   map.forEach(function (m) {
     var d = rdocs[m.id]; if (!d) return;
@@ -440,4 +441,18 @@ function tvRows_(sh, rows, label) {
       if (/delivered|installed|remote|power|feet|bracket|^box$/.test(k)) { var g = sh.getRange(r, i + 1); if (!g.getDataValidation()) g.insertCheckboxes(); g.setValue(false); }
     });
   });
+}
+
+
+// Complete is worked out by the app from every TV tick, so the column is locked.
+// Anyone who edits it by hand gets a warning first, owner included.
+function lockComplete_(sh, c) {
+  if (!c.done) return;
+  var tag = 'Complete is automatic: tick the TVs in their size tabs or the app';
+  var have = sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).some(function (p) {
+    return p.getDescription() === tag;
+  });
+  if (have) return;
+  var rows = Math.max(sh.getMaxRows() - 3, 1);
+  sh.getRange(4, c.done, rows, 1).protect().setDescription(tag).setWarningOnly(true);
 }
