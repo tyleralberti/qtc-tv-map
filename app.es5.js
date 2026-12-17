@@ -293,7 +293,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               _iterator2 = _createForOfIteratorHelper(cols);
               _context6.p = 6;
               _loop = /*#__PURE__*/_regenerator().m(function _loop() {
-                var c, rows, _t10, _t11;
+                var c, rows, sig, _t10, _t11;
                 return _regenerator().w(function (_context5) {
                   while (1) switch (_context5.p = _context5.n) {
                     case 0:
@@ -304,9 +304,11 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                       return BK.list(c);
                     case 2:
                       rows = _t10(_context5.v, c);
+                      sig = JSON.stringify(rows);
                       subs.filter(function (s) {
-                        return s.col === c;
+                        return s.col === c && s.sig !== sig;
                       }).forEach(function (s) {
+                        s.sig = sig;
                         try {
                           s.cb(snapOf(rows, s.q));
                         } catch (e) {}
