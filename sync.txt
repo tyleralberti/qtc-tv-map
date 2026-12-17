@@ -1,7 +1,7 @@
 // QTC TV App sync. Two way sync between the TV app and this sheet.
 // Touches only the six TV size tabs, and only these columns:
 // TV serial, TV Delivered, TV Installed, Decoder S/N, Decoder Delivered,
-// Decoder Installed, Decoder HDMI Installed (and HDMI Delivered if you add that column).
+// Decoder Installed, Decoder HDMI Installed, Comments (and HDMI Delivered if you add that column).
 var SB_URL = 'https://nikgpmahjqcfozseovjr.supabase.co';
 var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pa2dwbWFoanFjZm96c2VvdmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NTIyMzAsImV4cCI6MjExMzAyODIzMH0._LlrG6SVOMAmqms91lb1qbJVqS9MvL_Q_6mSqed_43E';
 var SHEET_NAME = 'BI2027 - TV Installation';
@@ -54,6 +54,7 @@ function rpc_(fn, args) {
   return t ? JSON.parse(t) : null;
 }
 function pass_() { var p = P.getProperty('PASS'); if (!p) throw new Error('Use TV App, Connect first'); return p; }
+function txt_(s) { return String(s == null ? '' : s).replace(/\r/g, '').trim(); }
 function norm_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 
 function base_() {
@@ -61,7 +62,7 @@ function base_() {
   if (s) return JSON.parse(s);
   var d = rpc_('qtc_get', {p_pass: pass_(), p_path: 'base/data'}) || {};
   var m = {};
-  (d.tvs || []).forEach(function (t) { m[t.id] = {id: t.id, size: t.size, row: t.row, serial: t.serial || '', room: t.room, dec: t.dec || '', s: t.s || {}}; });
+  (d.tvs || []).forEach(function (t) { m[t.id] = {id: t.id, size: t.size, row: t.row, serial: t.serial || '', room: t.room, dec: t.dec || '', cmt: String(t.comment || '').trim(), s: t.s || {}}; });
   try { c.put('BASE', JSON.stringify(m), 21600); } catch (e) {}
   return m;
 }
@@ -79,6 +80,7 @@ function cols_(sh) {
     else if (k.indexOf('decoder installed') === 0) c.dinst = n;
     else if (k.indexOf('decoder hdmi') === 0) c.hdmi = n;
     else if (k.indexOf('hdmi delivered') === 0) c.hdel = n;
+    else if (k.indexOf('comments') === 0) c.cmt = n;
   });
   return c;
 }
@@ -117,10 +119,12 @@ function syncNow() {
       if (c.hdel) { want.hdel = !!hdel; want.hdmi = !!d.hdmi; } else { want.hdmi = !!hdel; }
       if ('dec' in d) want.dec = String(d.dec || '');
       if ('ser' in d && d.ser) want.ser = String(d.ser);
+      if ('cmt' in d) want.cmt = String(d.cmt || '');
       Object.keys(want).forEach(function (k) {
         if (!c[k]) return;
         var cell = sh.getRange(row, c[k]), v = want[k], cur = cell.getValue();
         if (typeof v === 'boolean') { if ((cur === true) !== v) { cell.setValue(v); n++; } }
+        else if (k === 'cmt') { if (txt_(cur) !== txt_(v)) { cell.setValue(v); n++; } }
         else if (norm_(cur) !== norm_(v) || (String(cur).trim() === '' && v !== '')) {
           cell.setValue(/^0\d/.test(v) ? "'" + v : v); n++;
         }
@@ -156,13 +160,14 @@ function sheetWins_(ss, base, rows, seen) {
       var dec = String(g('dec') == null ? '' : g('dec')).trim();
       var appDec = d && ('dec' in d) ? String(d.dec || '') : (b.dec || '');
       var appSer = d && d.ser ? d.ser : b.serial;
+      var appCmt = d && ('cmt' in d) ? txt_(d.cmt) : (b.cmt || ''), sCmt = c.cmt ? txt_(g('cmt')) : appCmt;
       var diff = ['del', 'inst', 'ddel', 'dinst', 'hdmi'].some(function (f) { return cur(f) !== sheet[f]; })
-              || norm_(dec) !== norm_(appDec) || (ns && ns !== norm_(appSer));
+              || norm_(dec) !== norm_(appDec) || (ns && ns !== norm_(appSer)) || sCmt !== appCmt;
       if (!diff) return;
       var path = COL + '/' + b.id;
       if (d) { var now = rpc_('qtc_get', {p_pass: pass_(), p_path: path}) || {}; if ((now.at || '') !== (d.at || '')) return; }
       var doc = {del: sheet.del, inst: sheet.inst, ddel: sheet.ddel, dinst: sheet.dinst, hdmi: hd,
-        hdel: c.hdel ? g('hdel') === true : hd, dec: dec, ser: ser || b.serial,
+        hdel: c.hdel ? g('hdel') === true : hd, dec: dec, ser: ser || b.serial, cmt: sCmt,
         room: (d && d.room) || b.room, size: String(size), serial: ser || b.serial,
         at: new Date().toISOString(), by: 'Sheet'};
       rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
@@ -197,6 +202,7 @@ function sheetEdit(e) {
       del: g('del') === true, inst: g('inst') === true, ddel: g('ddel') === true, dinst: g('dinst') === true,
       hdmi: hd, hdel: c.hdel ? g('hdel') === true : hd,
       dec: String(g('dec') == null ? '' : g('dec')).trim(), ser: ser || b.serial,
+      cmt: c.cmt ? txt_(g('cmt')) : (old.cmt || ''),
       room: old.room || b.room, size: String(size), serial: ser || b.serial,
       at: new Date().toISOString(), by: 'Sheet'
     };
