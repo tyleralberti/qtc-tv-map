@@ -60,14 +60,14 @@ function txt_(s) { return String(s == null ? '' : s).replace(/\r/g, '').trim(); 
 function norm_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 
 function base_() {
-  var c = CacheService.getScriptCache(), s = c.get('BASE4');
+  var c = CacheService.getScriptCache(), s = c.get('BASE3');
   if (s) return JSON.parse(s);
   var d = rpc_('qtc_get', {p_pass: pass_(), p_path: 'base/data'}) || {};
   var m = {}, rooms = {};
-  (d.tvs || []).forEach(function (t) { m[t.id] = {id: t.id, size: t.size, row: t.row, serial: t.serial || '', room: t.room, dec: t.dec || '', cmt: String(t.comment || '').trim(), s: t.s || {}, acc: t.acc || {}, flags: t.flags || []}; });
+  (d.tvs || []).forEach(function (t) { m[t.id] = {id: t.id, size: t.size, row: t.row, serial: t.serial || '', room: t.room, dec: t.dec || '', cmt: String(t.comment || '').trim(), s: t.s || {}, flags: t.flags || []}; });
   (d.rooms || []).forEach(function (r) { rooms[r.id] = {id: r.id, name: r.name, need: r.need || {}, dec: r.dec || {}, note: String(r.note || '').trim()}; });
   m.__rooms = rooms;
-  try { c.put('BASE4', JSON.stringify(m), 21600); } catch (e) {}
+  try { c.put('BASE3', JSON.stringify(m), 21600); } catch (e) {}
   return m;
 }
 
@@ -85,9 +85,6 @@ function cols_(sh) {
     else if (k.indexOf('decoder hdmi') === 0) c.hdmi = n;
     else if (k.indexOf('hdmi delivered') === 0) c.hdel = n;
     else if (k.indexOf('comments') === 0) c.cmt = n;
-    else if (k === 'remote') c.remote = n;
-    else if (k === 'feet') c.feet = n;
-    else if (k === 'bracket') c.bracket = n;
     else if (k === 'location') c.loc = n;
   });
   return c;
@@ -128,7 +125,6 @@ function syncNow() {
       if ('dec' in d) want.dec = String(d.dec || '');
       if ('ser' in d && d.ser) want.ser = String(d.ser);
       if ('cmt' in d) want.cmt = String(d.cmt || '');
-      ACC_.forEach(function (f) { if (f in d) want[f] = !!d[f]; });
       Object.keys(want).forEach(function (k) {
         if (!c[k]) return;
         var cell = sh.getRange(row, c[k]), v = want[k], cur = cell.getValue();
@@ -171,10 +167,7 @@ function sheetWins_(ss, base, rows, seen) {
       var appDec = d && ('dec' in d) ? String(d.dec || '') : (b.dec || '');
       var appSer = d && d.ser ? d.ser : b.serial;
       var appCmt = d && ('cmt' in d) ? txt_(d.cmt) : (b.cmt || ''), sCmt = c.cmt ? txt_(g('cmt')) : appCmt;
-      var acc = {}, ba = b.acc || {};
-      ACC_.forEach(function (f) { if (c[f]) acc[f] = g(f) === true; });
-      var accDiff = Object.keys(acc).some(function (f) { return (d && (f in d) ? !!d[f] : !!ba[f]) !== acc[f]; });
-      var diff = accDiff || ['del', 'inst', 'ddel', 'dinst', 'hdmi'].some(function (f) { return cur(f) !== sheet[f]; })
+      var diff = ['del', 'inst', 'ddel', 'dinst', 'hdmi'].some(function (f) { return cur(f) !== sheet[f]; })
               || norm_(dec) !== norm_(appDec) || (ns && ns !== norm_(appSer)) || sCmt !== appCmt;
       if (!diff) return;
       var path = COL + '/' + b.id;
@@ -183,7 +176,6 @@ function sheetWins_(ss, base, rows, seen) {
         hdel: c.hdel ? g('hdel') === true : hd, dec: dec, ser: ser || b.serial, cmt: sCmt,
         room: (d && d.room) || b.room, size: String(size), serial: ser || b.serial,
         at: new Date().toISOString(), by: 'Sheet'};
-      Object.keys(acc).forEach(function (f) { doc[f] = acc[f]; });
       rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
       seen[b.id] = doc.at + '|Sheet'; n++;
     });
@@ -221,7 +213,6 @@ function sheetEdit(e) {
       room: old.room || b.room, size: String(size), serial: ser || b.serial,
       at: new Date().toISOString(), by: 'Sheet'
     };
-    ACC_.forEach(function (f) { if (c[f]) doc[f] = g(f) === true; else if (f in old) doc[f] = !!old[f]; });
     rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
     seen[b.id] = doc.at + '|Sheet';
   }
@@ -229,7 +220,6 @@ function sheetEdit(e) {
   try { var ss = ss_(), rows = rpc_('qtc_list', {p_pass: pass_(), p_col: COL}) || []; counts_(ss, base, rows); } catch (x) {}
 }
 
-var ACC_ = ['remote', 'feet', 'bracket'];
 function tvList_(base) { return Object.keys(base).filter(function (k) { return k !== '__rooms'; }).map(function (k) { return base[k]; }); }
 function rooms_(base) { return base.__rooms || {}; }
 function cb_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
