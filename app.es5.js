@@ -990,11 +990,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var real = tv.filter(function (t) {
       return !t.flags.includes('notv');
     });
-    var need = Math.max(sum(r.need), real.length),
+    var pool = r.id === 'unassigned' || r.id === 'spare';
+    var need = pool ? sum(r.need) : Math.max(sum(r.need), real.length),
       d = r.dec || {},
       dn = Math.max((+d.in || 0) + (+d.todo || 0), tv.filter(function (t) {
         return t.dec;
-      }).length, real.length);
+      }).length);
     var ok = tv.filter(function (t) {
         return t.inst;
       }).length,
@@ -1282,11 +1283,23 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return "<button class=\"row\" data-mgo=\"".concat(esc(w + '|' + id), "\"><span class=\"nm\">").concat(esc(R[id] ? R[id].name : id), "</span><span class=\"pill").concat(w === k ? ' ok' : '', "\">").concat(w ? nm[w] : 'Not on map', "</span></button>");
     }).join('') + (off.length > 6 ? "<p class=\"small\">".concat(off.length - 6, " more in Rooms</p>") : '');
   };
+  var needOf = function needOf(r) {
+    var pool = r.id === 'unassigned' || r.id === 'spare';
+    var o = {};
+    SZ.forEach(function (z) {
+      var n = Math.max(+r.need[z] || 0, pool ? 0 : T.filter(function (t) {
+        return t.room === r.id && +t.size === +z && !t.flags.includes('notv');
+      }).length);
+      if (n) o[z] = n;
+    });
+    return o;
+  };
   var needTxt = function needTxt(r) {
+    var n = needOf(r);
     return SZ.filter(function (s) {
-      return r.need[s];
+      return n[s];
     }).map(function (s) {
-      return "".concat(s, "\" x").concat(r.need[s]);
+      return "".concat(s, "\" x").concat(n[s]);
     }).join(' · ');
   };
   var rowHtml = function rowHtml(b) {
@@ -1643,15 +1656,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var hl = [].concat(HL1, HSITE).filter(function (h) {
       return h.r === id && h.g;
     }).length;
-    show("<div class=\"sh\"><h3>".concat(esc(r.name), "</h3>").concat(X, "</div>\n <div class=\"meta\"><span><span class=\"dot ").concat(s.st, "\" style=\"display:inline-block;vertical-align:-1px\"></span> ").concat(ST[s.st], " \xB7 ").concat(esc(r.area)).concat(r.perm ? ' · Permanent install' : '').concat(hl ? ' · Plan match is a guess' : '', "</span><button class=\"btn sm\" data-edit=\"").concat(esc(id), "\">Edit room</button></div><div class=\"chips sum1\">").concat(SZ.map(function (z) {
-      return [z, Math.max(+r.need[z] || 0, s.tv.filter(function (t) {
-        return +t.size === +z && !t.flags.includes('notv');
-      }).length)];
-    }).filter(function (a) {
-      return a[1];
-    }).map(function (a) {
-      return "<span class=\"pill\">".concat(a[0], "\" x").concat(a[1], "</span>");
-    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '').concat(s.dn ? "<span class=\"pill ".concat(s.dok >= s.dn ? 'ok' : '', "\">Decoders installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare decoders ".concat(d.spare, "</span>") : '', "</div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(s.tv.length ? '<h2>TVs</h2>' : '').concat(_toConsumableArray(s.tv).sort(function (a, b) {
+    show("<div class=\"sh\"><h3>".concat(esc(r.name), "</h3>").concat(X, "</div>\n <div class=\"meta\"><span><span class=\"dot ").concat(s.st, "\" style=\"display:inline-block;vertical-align:-1px\"></span> ").concat(ST[s.st], " \xB7 ").concat(esc(r.area)).concat(r.perm ? ' · Permanent install' : '').concat(hl ? ' · Plan match is a guess' : '', "</span><button class=\"btn sm\" data-edit=\"").concat(esc(id), "\">Edit room</button></div><div class=\"chips sum1\">").concat(function (n) {
+      return SZ.filter(function (z) {
+        return n[z];
+      }).map(function (z) {
+        return "<span class=\"pill\">".concat(z, "\" x").concat(n[z], "</span>");
+      }).join('');
+    }(needOf(r))).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '').concat(s.dn ? "<span class=\"pill ".concat(s.dok >= s.dn ? 'ok' : '', "\">Decoders installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare decoders ".concat(d.spare, "</span>") : '', "</div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(s.tv.length ? '<h2>TVs</h2>' : '').concat(_toConsumableArray(s.tv).sort(function (a, b) {
       return (a.no || 99) - (b.no || 99);
     }).map(function (t) {
       return tvSum(t, id);
@@ -4780,7 +4791,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (v && $('v-' + v)) setView(v);
   } catch (e) {}
   drawYears();
-  var APPV = '37';
+  var APPV = '38';
   var vChk = 0;
   verCheck();
   document.addEventListener('visibilitychange', function () {
