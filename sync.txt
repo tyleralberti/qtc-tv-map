@@ -1,11 +1,12 @@
 // QTC TV App sync. Two way sync between the TV app and this sheet.
-// Touches only the six TV size tabs, and only these columns:
-// TV serial, TV Delivered, TV Installed, Decoder S/N, Decoder Delivered,
-// Decoder Installed, Decoder HDMI Installed, Comments (and HDMI Delivered if you add that column).
+// Touches the six TV size tabs (TV serial, TV Delivered, TV Installed, Decoder S/N, Decoder Delivered,
+// Decoder Installed, Decoder HDMI Installed, Comments) and on the TV Install tab only:
+// the TV Delivered, TV Installed and Decoders Delivered counts, Room Complete and Notes.
+// The first run copies TV Install to a tab called TV Install backup before changing it.
 var SB_URL = 'https://nikgpmahjqcfozseovjr.supabase.co';
 var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pa2dwbWFoanFjZm96c2VvdmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NTIyMzAsImV4cCI6MjExMzAyODIzMH0._LlrG6SVOMAmqms91lb1qbJVqS9MvL_Q_6mSqed_43E';
 var SHEET_NAME = 'BI2027 - TV Installation';
-var COL = 'years/2027/tvs';
+var COL = 'years/2027/tvs', RCOL = 'years/2027/rooms', FRONT = 'TV Install', BACKUP = 'TV Install backup';
 var TABS = {24:'FFalcon TV 24"', 32:'TCL TV 32\u201d', 43:'TCL TV 43\u201d', 50:'TCL TV 50"', 55:'TCL TV 55\u201d', 75:'TCL TV 75\u201d'};
 var P = PropertiesService.getScriptProperties();
 
@@ -58,12 +59,14 @@ function txt_(s) { return String(s == null ? '' : s).replace(/\r/g, '').trim(); 
 function norm_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 
 function base_() {
-  var c = CacheService.getScriptCache(), s = c.get('BASE');
+  var c = CacheService.getScriptCache(), s = c.get('BASE2');
   if (s) return JSON.parse(s);
   var d = rpc_('qtc_get', {p_pass: pass_(), p_path: 'base/data'}) || {};
-  var m = {};
-  (d.tvs || []).forEach(function (t) { m[t.id] = {id: t.id, size: t.size, row: t.row, serial: t.serial || '', room: t.room, dec: t.dec || '', cmt: String(t.comment || '').trim(), s: t.s || {}}; });
-  try { c.put('BASE', JSON.stringify(m), 21600); } catch (e) {}
+  var m = {}, rooms = {};
+  (d.tvs || []).forEach(function (t) { m[t.id] = {id: t.id, size: t.size, row: t.row, serial: t.serial || '', room: t.room, dec: t.dec || '', cmt: String(t.comment || '').trim(), s: t.s || {}, flags: t.flags || []}; });
+  (d.rooms || []).forEach(function (r) { rooms[r.id] = {id: r.id, name: r.name, need: r.need || {}, dec: r.dec || {}, note: String(r.note || '').trim()}; });
+  m.__rooms = rooms;
+  try { c.put('BASE2', JSON.stringify(m), 21600); } catch (e) {}
   return m;
 }
 
@@ -134,6 +137,7 @@ function syncNow() {
     P.setProperty('SEEN', JSON.stringify(seen));
     n += sheetWins_(ss, base, rows, seen);
     P.setProperty('SEEN', JSON.stringify(seen));
+    try { n += front_(ss, base, seen); } finally { P.setProperty('SEEN', JSON.stringify(seen)); }
     return n;
   } finally { lock.releaseLock(); }
 }
@@ -142,7 +146,7 @@ function syncNow() {
 function sheetWins_(ss, base, rows, seen) {
   var docs = {}, n = 0, done = {};
   rows.forEach(function (r) { docs[r.path.split('/').pop()] = r.data || {}; });
-  var list = Object.keys(base).map(function (k) { return base[k]; });
+  var list = tvList_(base);
   Object.keys(TABS).forEach(function (k) {
     var size = Number(k), sh = ss.getSheetByName(TABS[k]); if (!sh) return;
     var c = cols_(sh), last = sh.getLastRow(); if (last < 4 || !c.ser) return;
@@ -182,11 +186,12 @@ function sheetEdit(e) {
   if (!e || !e.range) return;
   var sh = e.range.getSheet(), name = sh.getName(), size = 0;
   Object.keys(TABS).forEach(function (k) { if (TABS[k] === name) size = Number(k); });
+  if (name === FRONT) return frontEdit_(e);
   if (!size || e.range.getLastRow() < 4) return;
   var c = cols_(sh), used = Object.keys(c).map(function (k) { return c[k]; });
   var c1 = e.range.getColumn(), c2 = e.range.getLastColumn();
   if (!used.some(function (x) { return x >= c1 && x <= c2; })) return;
-  var base = base_(), list = Object.keys(base).map(function (k) { return base[k]; }).filter(function (t) { return Number(t.size) === size; });
+  var base = base_(), list = tvList_(base).filter(function (t) { return Number(t.size) === size; });
   var seen = JSON.parse(P.getProperty('SEEN') || '{}');
   for (var r = Math.max(4, e.range.getRow()); r <= e.range.getLastRow(); r++) {
     var v = sh.getRange(r, 1, 1, sh.getLastColumn()).getValues()[0];
@@ -209,5 +214,152 @@ function sheetEdit(e) {
     rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
     seen[b.id] = doc.at + '|Sheet';
   }
+  P.setProperty('SEEN', JSON.stringify(seen));
+  try { var ss = ss_(), rows = rpc_('qtc_list', {p_pass: pass_(), p_col: COL}) || []; counts_(ss, base, rows); } catch (x) {}
+}
+
+function tvList_(base) { return Object.keys(base).filter(function (k) { return k !== '__rooms'; }).map(function (k) { return base[k]; }); }
+function rooms_(base) { return base.__rooms || {}; }
+function cb_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+
+// Finds the columns on the TV Install tab by their headings (rows 2 and 3).
+function fcols_(sh) {
+  var w = sh.getLastColumn(), h2 = sh.getRange(2, 1, 1, w).getValues()[0], h3 = sh.getRange(3, 1, 1, w).getValues()[0], c = {plan: []};
+  for (var i = 0; i < w; i++) {
+    var a = String(h3[i] || '').trim().toLowerCase(), b = String(h2[i] || '').trim().toLowerCase(), n = i + 1;
+    if (/^\d+"$|^\d+\u201d$/.test(String(h3[i] || '').trim())) c.plan.push(n);
+    else if (a.indexOf('tv delivered') === 0) c.del = n;
+    else if (a.indexOf('tv installed') === 0) c.inst = n;
+    else if (a.indexOf('decoders delivered') === 0) c.ddel = n;
+    else if (a.indexOf('room complete') === 0) c.done = n;
+    else if (a === 'installed' && !c.din) c.din = n;
+    else if (a === 'to install') c.dtodo = n;
+    if (b === 'notes' && !c.note) c.note = n;
+    if (b === 'location') c.name = n;
+  }
+  if (!c.name) c.name = 2;
+  return c;
+}
+
+// One time: back up the tab, add Room Complete, and turn the three tick columns into counts.
+function setupFront_(ss, sh) {
+  var c = fcols_(sh);
+  if (c.done) return c;
+  if (!ss.getSheetByName(BACKUP)) sh.copyTo(ss).setName(BACKUP);
+  var at = c.ddel || c.inst || c.del;
+  sh.insertColumnAfter(at);
+  var col = at + 1, last = lastRoomRow_(sh, c);
+  sh.getRange(3, col).setValue('Room Complete').setFontWeight('bold').setWrap(true);
+  if (last >= 4) {
+    sh.getRange(4, col, last - 3, 1).insertCheckboxes();
+    [c.del, c.inst, c.ddel].forEach(function (k) {
+      if (!k) return;
+      var r = sh.getRange(4, k, last - 3, 1);
+      r.clearDataValidations(); r.clearContent(); r.setNumberFormat('@').setHorizontalAlignment('center');
+    });
+  }
+  return fcols_(sh);
+}
+function lastRoomRow_(sh, c) {
+  var last = sh.getLastRow(); if (last < 4) return 3;
+  var v = sh.getRange(4, c.name, last - 3, 1).getValues(), n = 3;
+  v.forEach(function (r, i) { if (String(r[0] || '').trim()) n = i + 4; });
+  return n;
+}
+function frontMap_(sh, c, base) {
+  var rooms = rooms_(base), byName = {}, out = [];
+  Object.keys(rooms).forEach(function (k) { byName[norm_(rooms[k].name)] = k; });
+  var last = lastRoomRow_(sh, c); if (last < 4) return out;
+  var v = sh.getRange(4, 1, last - 3, sh.getLastColumn()).getValues();
+  v.forEach(function (r, i) { var id = byName[norm_(r[c.name - 1])]; if (id) out.push({row: i + 4, id: id, v: r}); });
+  return out;
+}
+
+// Counts like 2/3 for each room, worked out from the TV ticks.
+function counts_(ss, base, rows) {
+  var sh = ss.getSheetByName(FRONT); if (!sh) return;
+  var c = fcols_(sh); if (!c.done) return;
+  var docs = {}; rows.forEach(function (r) { docs[r.path.split('/').pop()] = r.data || {}; });
+  var tv = {}, add = function (room, t) { (tv[room] = tv[room] || []).push(t); };
+  tvList_(base).forEach(function (b) {
+    var d = docs[b.id], s = b.s || {}, f = function (k) { return d && (k in d) ? !!d[k] : !!s[k]; };
+    if ((b.flags || []).indexOf('notv') >= 0) return;
+    var inst = f('inst') || (b.flags || []).indexOf('perm') >= 0, dinst = f('dinst');
+    add((d && d.room) || b.room, {del: inst || f('del'), inst: inst, ddel: dinst || f('ddel'), dec: !!((d && d.dec) || b.dec)});
+  });
+  Object.keys(docs).forEach(function (id) {
+    if (base[id] || id.indexOf('slot-') !== 0) return;
+    var d = docs[id], room = d.room || id.replace(/^slot-/, '').replace(/-\d+-\d+$/, '');
+    add(room, {del: !!(d.inst || d.del), inst: !!d.inst, ddel: !!(d.dinst || d.ddel), dec: !!d.dec});
+  });
+  frontMap_(sh, c, base).forEach(function (m) {
+    var list = tv[m.id] || [], need = 0, num = function (k) { return k ? (+m.v[k - 1] || 0) : 0; };
+    c.plan.forEach(function (k) { need += num(k); });
+    var dn = Math.max(num(c.din) + num(c.dtodo), list.filter(function (t) { return t.dec; }).length);
+    var cnt = function (f) { return list.filter(function (t) { return t[f]; }).length; };
+    var want = {
+      del: need ? Math.min(cnt('del'), need) + '/' + need : '',
+      inst: need ? Math.min(cnt('inst'), need) + '/' + need : '',
+      ddel: dn ? Math.min(cnt('ddel'), dn) + '/' + dn : ''
+    };
+    Object.keys(want).forEach(function (k) {
+      if (!c[k]) return;
+      if (String(m.v[c[k] - 1] == null ? '' : m.v[c[k] - 1]) !== want[k]) sh.getRange(m.row, c[k]).setNumberFormat('@').setValue(want[k]);
+    });
+  });
+}
+
+// Room Complete and Notes on the TV Install tab, both ways. The sheet wins.
+function front_(ss, base, seen) {
+  var sh = ss.getSheetByName(FRONT); if (!sh) return 0;
+  var c = setupFront_(ss, sh), n = 0, rooms = rooms_(base);
+  var rdocs = {}; (rpc_('qtc_list', {p_pass: pass_(), p_col: RCOL}) || []).forEach(function (r) { rdocs[r.path.split('/').pop()] = r.data || {}; });
+  var map = frontMap_(sh, c, base);
+  // App to sheet: rooms changed in the app since the last run.
+  map.forEach(function (m) {
+    var d = rdocs[m.id]; if (!d) return;
+    var key = 'R:' + m.id, mark = (d.at || '') + '|' + (d.by || '');
+    if (seen[key] === mark) return;
+    seen[key] = mark;
+    if (d.by === 'Sheet') return;
+    if (c.note && txt_(m.v[c.note - 1]) !== txt_(d.note)) { sh.getRange(m.row, c.note).setValue(d.note || ''); m.v[c.note - 1] = d.note || ''; n++; }
+    if (c.done && cb_(m.v[c.done - 1]) !== !!d.ready) { sh.getRange(m.row, c.done).setValue(!!d.ready); m.v[c.done - 1] = !!d.ready; n++; }
+  });
+  // Sheet wins: any room where the app still differs gets the sheet's values.
+  map.forEach(function (m) {
+    var d = rdocs[m.id], b = rooms[m.id] || {};
+    var sNote = c.note ? txt_(m.v[c.note - 1]) : '', sDone = c.done ? cb_(m.v[c.done - 1]) : false;
+    var aNote = d && ('note' in d) ? txt_(d.note) : (b.note || ''), aDone = d ? !!d.ready : false;
+    if (sNote === aNote && sDone === aDone) return;
+    n += putRoom_(m.id, b, sNote, sDone, d, seen);
+  });
+  var rows = rpc_('qtc_list', {p_pass: pass_(), p_col: COL}) || [];
+  counts_(ss, base, rows);
+  return n;
+}
+function putRoom_(id, b, note, done, d, seen) {
+  var path = RCOL + '/' + id, now = rpc_('qtc_get', {p_pass: pass_(), p_path: path});
+  if (d && now && (now.at || '') !== (d.at || '')) return 0;
+  var cur = now || {};
+  var doc = {need: cur.need || b.need || {}, dec: cur.dec || b.dec || {}, photos: cur.photos || [], note: note, ready: done,
+    at: new Date().toISOString(), by: 'Sheet'};
+  rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: RCOL, p_data: doc});
+  seen['R:' + id] = doc.at + '|Sheet';
+  return 1;
+}
+function frontEdit_(e) {
+  var ss = ss_(), sh = e.range.getSheet(), c = fcols_(sh);
+  if (!c.done || e.range.getLastRow() < 4) return;
+  var c1 = e.range.getColumn(), c2 = e.range.getLastColumn(), hit = function (k) { return c[k] && c[k] >= c1 && c[k] <= c2; };
+  var base = base_();
+  if (!hit('note') && !hit('done')) {
+    if (c.plan.concat([c.din, c.dtodo]).some(function (k) { return k && k >= c1 && k <= c2; })) counts_(ss, base, rpc_('qtc_list', {p_pass: pass_(), p_col: COL}) || []);
+    return;
+  }
+  var seen = JSON.parse(P.getProperty('SEEN') || '{}'), rooms = rooms_(base);
+  frontMap_(sh, c, base).forEach(function (m) {
+    if (m.row < e.range.getRow() || m.row > e.range.getLastRow()) return;
+    putRoom_(m.id, rooms[m.id] || {}, c.note ? txt_(m.v[c.note - 1]) : '', c.done ? cb_(m.v[c.done - 1]) : false, null, seen);
+  });
   P.setProperty('SEEN', JSON.stringify(seen));
 }
