@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QTC TV map</title>
+<meta name="robots" content="noindex,nofollow"><meta name="x" content="A phone-friendly clickable floor plan of a tennis venue that shows which TVs go in each room, with sizes, serial numbers, box serials and decoders. Tap a room to open its list, or photograph a barcode to log a TV into a room. Works like an asset tracker or install checklist laid over a site map.">
+<style>
+:root{--bg:#eef2f7;--ink:#13233a;--mut:#5a6b82;--card:#fff;--line:#d6dde8;--blue:#1f5fbf;--ball:#d4ec2c;--ok:#1e9e5a;--warn:#d98a00;--bad:#d23b3b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:90px}
+button,input,select{font:inherit;color:inherit}
+header{background:var(--blue);color:#fff;padding:12px 16px 0}
+h1{font-size:22px;font-weight:800;margin:0;line-height:1.1}
+.stats{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 10px;font-size:14px}
+.stats b{font-size:18px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;border:0;background:none;color:#fff;opacity:.75;padding:10px 12px;min-height:44px;border-bottom:3px solid transparent;font-weight:600}
+nav button[aria-selected=true]{opacity:1;border-color:var(--ball)}
+main{max-width:1240px;margin:0 auto;padding:12px}
+.view[hidden]{display:none}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.tools .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.mapwrap{overflow:auto;border-radius:12px;background:#fff;border:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.map{position:relative;width:100%}
+.map img{display:block;width:100%;height:auto}
+.hs{position:absolute;border:2px solid var(--blue);background:rgba(31,95,191,.12);border-radius:6px;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.hs.none{border-style:dashed;border-color:#8a97a8;background:rgba(138,151,168,.08)}
+.hs.g{border-color:var(--ok);background:rgba(30,158,90,.42)}
+.hs.o{border-color:var(--warn);background:rgba(217,138,0,.42)}
+.hs.r{border-color:var(--bad);background:rgba(210,59,59,.36)}
+.hs.area{border-color:#13233a;background:rgba(212,236,44,.28)}
+.hs span{background:var(--blue);color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:1px 6px;line-height:1.4;white-space:nowrap}
+.hs.none span{background:#8a97a8}.hs.g span{background:var(--ok)}.hs.o span{background:var(--warn)}.hs.r span{background:var(--bad)}.hs.area span{background:#13233a}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:8px 2px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;vertical-align:-2px;margin-right:4px}
+.search{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+h2{font-size:15px;margin:18px 2px 6px;color:var(--mut);font-weight:600}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 12px;min-height:52px;cursor:pointer}
+.row:first-child{border-top:0}
+.row .nm{flex:1;font-weight:600}
+.row .sub{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.pill{font-size:13px;font-weight:700;border-radius:20px;padding:2px 9px;background:#e6edf8;white-space:nowrap}
+.pill.ok{background:var(--ok);color:#fff}.pill.warn{background:var(--warn);color:#fff}.pill.bad{background:var(--bad);color:#fff}
+.dot{width:12px;height:12px;border-radius:50%;background:#8a97a8;flex:none}.dot.g{background:var(--ok)}.dot.o{background:var(--warn)}.dot.r{background:var(--bad)}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.ph button{border:0;padding:0;background:none;position:relative}.ph img{width:100%;height:90px;object-fit:cover;border-radius:8px;display:block}
+.ph .rm{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;background:rgba(19,35,58,.75);color:#fff;font-size:16px;line-height:30px;text-align:center}
+.big{width:100%;border-radius:10px;display:block}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid3 label{margin:6px 0 2px}
+.yr{float:right;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);border-radius:8px;color:#fff;min-height:36px;padding:0 8px;font-weight:700}.yr option{color:#13233a}
+.lg{font-size:14px;padding:9px 12px;border-top:1px solid var(--line)}.lg:first-child{border-top:0}.lg b{font-weight:600}.lg .small{display:block}
+textarea.in{min-height:70px;padding:10px 12px}
+.cks{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.ck2{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:44px;flex:1}.ck2 input{width:22px;height:22px;margin:0}.ck2.on{border-color:var(--ok);background:rgba(30,158,90,.12)}
+.ck{display:flex;align-items:center;gap:10px;font-weight:600;margin:14px 0}.ck input{width:24px;height:24px}
+.veil{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.veil[hidden]{display:none}
+.sheet{background:rgba(255,rgba(24,35,58,.97));width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;box-shadow:0 -8px 40px rgba(19,35,58,.25);padding:16px 16px 24px}
+@media(min-width:700px){.veil{align-items:center}.sheet{border-radius:18px}}
+.sh{display:flex;align-items:flex-start;gap:8px}
+.sh h3{flex:1;margin:0;font-size:22px;line-height:1.15;font-weight:800}
+.x{border:0;background:#e6edf8;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;flex:none}
+.meta{color:var(--mut);font-size:14px;margin:2px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tv{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card)}
+.tv .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tv .sz{font-weight:800;font-size:18px}
+.tv .ser{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+.tv .kv{font-size:13px;color:var(--mut);margin-top:4px}
+.flag{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--warn);color:#fff}
+.flag.bad{background:var(--bad)}.flag.ok{background:var(--ok)}.flag.g{background:#8a97a8}
+.note{font-size:14px;background:#f4f7fb;border-radius:10px;padding:8px 10px;margin:8px 0}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.in{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+.ir{display:flex;gap:8px}.ir .in{flex:1}
+.msg{font-size:14px;margin:8px 0;min-height:1.4em}
+.fab{position:fixed;right:16px;bottom:16px;z-index:10;border:0;background:var(--ball);color:#13233a;font-weight:800;border-radius:30px;min-height:56px;padding:0 22px;box-shadow:0 6px 20px rgba(19,35,58,.3);font-size:17px;cursor:pointer}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.small{font-size:13px;color:var(--mut)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+<select class="yr" id="yr" aria-label="Year"><option>2027</option></select><button class="yr" id="who" style="margin-right:6px" aria-label="Sign out">Me</button><h1>QTC TVs</h1>
+<div class="stats" id="stats">Loading</div>
+<nav role="tablist">
+<button data-v="l1" aria-selected="true">Level 1</button>
+<button data-v="site">Site</button>
+<button data-v="rooms">Rooms</button>
+<button data-v="issues">Issues</button>
+<button data-v="log">Log</button>
+</nav>
+</header>
+<main>
+<section class="view" id="v-l1">
+<div class="tools"><span class="small sp">Level 1 evac plan</span><button class="btn sm" data-z="-1">-</button><button class="btn sm" data-z="1">+</button></div>
+<div class="mapwrap"><div class="map" id="m-l1"><img src="l1.jpg" alt="Level 1 floor plan"></div></div>
+<div class="leg"><span><i style="border-color:var(--ok);background:rgba(30,158,90,.42)"></i>Ready</span><span><i style="border-color:var(--warn);background:rgba(217,138,0,.42)"></i>Part done</span><span><i style="border-color:var(--bad);background:rgba(210,59,59,.36)"></i>Empty</span><span><i style="border-color:#8a97a8;border-style:dashed"></i>No TVs</span></div>
+</section>
+<section class="view" id="v-site" hidden>
+<div class="tools"><span class="small sp">Site map</span><button class="btn sm" data-z="-1">-</button><button class="btn sm" data-z="1">+</button></div>
+<div class="mapwrap"><div class="map" id="m-site"><img src="site.png" alt="Site map"></div></div>
+<div class="leg"><span><i style="border-color:#13233a"></i>Area</span><span>Other areas: Rooms tab</span></div>
+</section>
+<section class="view" id="v-rooms" hidden>
+<div class="tools"><input class="search" id="q" type="search" placeholder="Room, serial" aria-label="Search rooms or serials"></div>
+<div id="roomlist"></div>
+</section>
+<section class="view" id="v-issues" hidden>
+<div class="tools"><span class="sp"></span><button class="btn sm" id="copy">Copy scans</button></div>
+<div class="msg" id="copymsg"></div>
+<div id="issuelist"></div>
+</section>
+<section class="view" id="v-log" hidden>
+<div class="tools"><span class="small sp" id="loginfo"></span><button class="btn sm" id="copylog">Copy log</button><button class="btn sm" id="newyr">New year</button></div>
+<div class="msg" id="logmsg"></div>
+<div class="list" id="loglist"></div>
+</section>
+</main>
+<button class="fab" id="fab">Scan</button>
+
+<div class="veil" id="lg" hidden style="align-items:center"><div class="sheet" style="border-radius:18px;margin:12px">
+<div class="sh"><h3>QTC TVs</h3></div>
+<label for="lg-name">Your name</label><input class="in" id="lg-name" autocomplete="name">
+<label for="lg-pass">Team passcode</label><input class="in" id="lg-pass" type="password" autocomplete="current-password">
+<button class="btn pri" id="lg-go" style="width:100%;margin-top:14px">Start</button><div class="msg" id="lg-msg"></div>
+</div></div>
+<div class="veil" id="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<div class="veil" id="sveil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st">
+<div class="sh"><h3 id="st">Scan TV</h3><button class="x" id="sx" aria-label="Close">×</button></div>
+<label for="s-ser">TV serial</label>
+<div class="ir"><input class="in" id="s-ser" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" id="s-cam" type="button">Photo</button></div>
+<input type="file" accept="image/*" capture="environment" id="s-file" class="hide">
+<div class="msg" id="s-msg"></div>
+<label for="s-room">Room</label>
+<select class="in" id="s-room"></select>
+<label for="s-size">Size</label>
+<select class="in" id="s-size"><option value="">-</option><option>75</option><option>55</option><option>50</option><option>43</option><option>32</option><option>24</option></select>
+<label for="s-spot">Spot in room</label>
+<input class="in" id="s-spot" placeholder="Left wall, above door" autocomplete="off">
+<label for="s-dec">Decoder serial</label>
+<div class="ir"><input class="in" id="s-dec" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="d-cam" type="button">Photo</button></div>
+<input type="file" accept="image/*" capture="environment" id="d-file" class="hide">
+<input type="file" accept="image/*" capture="environment" id="p-file" class="hide">
+<div class="msg" id="d-msg"></div>
+<div class="ir" style="margin-top:14px"><button class="btn pri" id="s-save" style="flex:1">Save</button></div>
+<div class="msg" id="s-res"></div>
+</div></div>
+
+<script src="zxing.min.js" defer></script>
+<script src="poly.js"></script>
+<script src="config.js"></script>
+<script src="app.es5.js"></script>
+</body>
+</html>
