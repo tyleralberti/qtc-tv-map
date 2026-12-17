@@ -743,7 +743,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return openCm(r.id).length;
     });
     $('issuelist').innerHTML = (oc.length ? "<h2>Open comments ".concat(oc.length, "</h2><div class=\"list\">").concat(oc.map(function (r) {
-      return "<button class=\"row\" data-r=\"".concat(esc(r.id), "\"><i class=\"cmd\"></i><span class=\"nm\">").concat(esc(r.name), "<span class=\"sub\">").concat(esc(openCm(r.id)[0].text.slice(0, 80)), "</span></span><span class=\"pill\">").concat(openCm(r.id).length, "</span></button>");
+      return "<button class=\"row\" data-r=\"".concat(esc(r.id), "\"><i class=\"cmd\"></i><span class=\"nm\">").concat(esc(r.name), "<span class=\"sub\">").concat(esc((openCm(r.id)[0].tvl ? openCm(r.id)[0].tvl + ': ' : '') + openCm(r.id)[0].text.slice(0, 80)), "</span></span><span class=\"pill\">").concat(openCm(r.id).length, "</span></button>");
     }).join(''), "</div>") : '') + groups.map(function (_ref3) {
       var _ref4 = _slicedToArray(_ref3, 2),
         f = _ref4[0],
@@ -771,25 +771,38 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         k = _ref8[0];
       return 'No ' + k;
     }).join(', ') : '';
-    return "<div class=\"tv\"><div class=\"top\"><span class=\"sz\">".concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '').concat(t.spot && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl, "</div>\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV ").concat(t.no || '', " serial</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'Delivered')).concat(CK(t, 'inst', 'Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder ").concat(t.no || '', " serial</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Delivered')).concat(CK(t, 'dinst', 'Installed'), "</div></div>\n <div class=\"grp\"><div class=\"dl\">HDMI cable</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Delivered'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.comment ? ' · ' + esc(t.comment) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n <div class=\"ir\" style=\"margin-top:6px\"><button class=\"btn sm\" data-scan=\"").concat(esc(t.id), "\">").concat(t.scanId ? 'Edit' : 'Check in', "</button>").concat(t.scanId ? "<button class=\"btn sm\" data-del=\"".concat(esc(t.scanId), "\">Undo</button>") : '', "</div></div>");
+    return "<div class=\"tv\"><div class=\"top\"><span class=\"sz\">".concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '').concat(t.spot && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl, "</div>\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV ").concat(t.no || '', " serial</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'Delivered')).concat(CK(t, 'inst', 'Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder ").concat(t.no || '', " serial</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Delivered')).concat(CK(t, 'dinst', 'Installed'), "</div></div>\n <div class=\"grp\"><div class=\"dl\">HDMI cable</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Delivered'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.comment ? ' · ' + esc(t.comment) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n ").concat(R[t.room] ? photoHtml(R[t.room], false, t.id) : '').concat(R[t.room] ? cmHtml(t.room, t.id) : '').concat(R[t.room] ? cmBox(t.room, t.id) : '', "\n <div class=\"ir\" style=\"margin-top:6px\">").concat(assets && R[t.room] ? "<button class=\"btn sm\" data-addph=\"".concat(esc(t.room), "\" data-phtv=\"").concat(esc(t.id), "\">Photo</button>") : '', "<button class=\"btn sm\" data-scan=\"").concat(esc(t.id), "\">").concat(t.scanId ? 'Edit' : 'Check in', "</button>").concat(t.scanId ? "<button class=\"btn sm\" data-del=\"".concat(esc(t.scanId), "\">Undo</button>") : '', "</div></div>");
   };
-  var cmHtml = function cmHtml(id) {
+  var cmHtml = function cmHtml(id, tv) {
     var l = Object.keys(cms).map(function (k) {
       return Object.assign({
         id: k
       }, cms[k]);
     }).filter(function (c) {
-      return c.room === id;
+      return c.room === id && (tv ? c.tv === tv : !c.tv);
     }).sort(function (x, y) {
       return x.done - y.done || (x.at < y.at ? 1 : -1);
     });
     return l.map(function (c) {
       return "<div class=\"cm".concat(c.done ? ' done' : '', "\"><div>").concat(c.done ? '' : '<i class="cmd"></i> ').concat(esc(c.text), "</div><div class=\"small\">").concat(esc(c.by || 'Someone'), " \xB7 ").concat(esc(fmt(c.at))).concat(c.done ? " \xB7 Done by ".concat(esc(c.doneBy || '')) : '', "</div>").concat(c.done ? '' : "<button class=\"btn sm\" data-cmdone=\"".concat(esc(c.id), "\">Done</button>"), "</div>");
-    }).join('') || '<p class="small">No comments</p>';
+    }).join('') || (tv ? '' : '<p class="small">No comments</p>');
   };
-  var photoHtml = function photoHtml(r, rm) {
-    if (!r.photos.length) return '';
-    return "<div class=\"ph\">".concat(r.photos.map(function (p, i) {
+  var cmBox = function cmBox(id, tv) {
+    return "<div class=\"cmw\"><textarea class=\"in cmtx\"".concat(tv ? '' : ' id="cm-txt"', " rows=\"").concat(tv ? 1 : 2, "\" placeholder=\"").concat(tv ? 'Comment on this TV' : 'Add a room comment', "\"></textarea><button class=\"btn").concat(tv ? ' sm' : '', "\" data-cmadd=\"").concat(esc(id), "\" data-tv=\"").concat(esc(tv || ''), "\">Post</button></div>");
+  };
+  var photoHtml = function photoHtml(r, rm, tv) {
+    var L = r.photos.map(function (p, i) {
+      return [p, i];
+    }).filter(function (_ref9) {
+      var _ref0 = _slicedToArray(_ref9, 1),
+        p = _ref0[0];
+      return tv === 'ALL' || (tv ? p.tv === tv : !p.tv);
+    });
+    if (!L.length) return '';
+    return "<div class=\"ph\">".concat(L.map(function (_ref1) {
+      var _ref10 = _slicedToArray(_ref1, 2),
+        p = _ref10[0],
+        i = _ref10[1];
       return "<button data-ph=\"".concat(i, "\" aria-label=\"Photo ").concat(i + 1, "\"><img src=\"").concat(esc(purl(p)), "\" alt=\"\">").concat(rm ? "<span class=\"rm\" data-phrm=\"".concat(i, "\" aria-label=\"Remove photo\">\xD7</span>") : '', "</button>");
     }).join(''), "</div>");
   };
@@ -814,9 +827,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return r.need[z];
     }).map(function (z) {
       return "<span class=\"pill\">".concat(z, "\" x").concat(r.need[z], "</span>");
-    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n ").concat(r.note ? "<div class=\"note\">".concat(esc(r.note), "</div>") : '', "\n ").concat(photoHtml(r), "\n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button>").concat(assets ? "<button class=\"btn\" style=\"flex:1\" data-addph=\"".concat(esc(id), "\">Add photo</button>") : '', "</div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(_toConsumableArray(s.tv).sort(function (a, b) {
+    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n ").concat(r.note ? "<div class=\"note\">".concat(esc(r.note), "</div>") : '', "\n ").concat(photoHtml(r, false, null), "\n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button>").concat(assets ? "<button class=\"btn\" style=\"flex:1\" data-addph=\"".concat(esc(id), "\">Add photo</button>") : '', "</div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(_toConsumableArray(s.tv).sort(function (a, b) {
       return (a.no || 99) - (b.no || 99);
-    }).map(tvHtml).join('') || '<p class="small">No TVs logged for this room</p>', "\n <h2>Comments</h2>").concat(cmHtml(id), "\n <textarea class=\"in\" id=\"cm-txt\" placeholder=\"Add a comment\"></textarea><button class=\"btn\" style=\"width:100%;margin-top:6px\" data-cmadd=\"").concat(esc(id), "\">Post</button>\n <button class=\"btn pri\" style=\"width:100%;margin-top:8px\" data-scanroom=\"").concat(esc(id), "\">Scan TV here</button>"), quiet);
+    }).map(tvHtml).join('') || '<p class="small">No TVs logged for this room</p>', "\n <h2>Room comments</h2>").concat(cmHtml(id), "\n ").concat(cmBox(id), "\n <button class=\"btn pri\" style=\"width:100%;margin-top:8px\" data-scanroom=\"").concat(esc(id), "\">Scan TV here</button>"), quiet);
   };
   var openEdit = function openEdit(id) {
     var r = R[id];
@@ -825,12 +838,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var d = r.dec || {};
     show("<div class=\"sh\"><h3>Edit ".concat(esc(r.name), "</h3>").concat(X, "</div><div class=\"meta\">").concat(esc(Y), "</div>\n <label>TVs needed</label><div class=\"grid3\">").concat(SZ.map(function (z) {
       return "<div><label for=\"e-".concat(z, "\">").concat(z, "\"</label><input class=\"in\" data-ef id=\"e-").concat(z, "\" type=\"number\" inputmode=\"numeric\" min=\"0\" value=\"").concat(+r.need[z] || 0, "\"></div>");
-    }).join(''), "</div>\n <label>Decoders</label><div class=\"grid3\">").concat([['in', 'In'], ['todo', 'To do'], ['spare', 'Spare']].map(function (_ref9) {
-      var _ref0 = _slicedToArray(_ref9, 2),
-        k = _ref0[0],
-        l = _ref0[1];
+    }).join(''), "</div>\n <label>Decoders</label><div class=\"grid3\">").concat([['in', 'In'], ['todo', 'To do'], ['spare', 'Spare']].map(function (_ref11) {
+      var _ref12 = _slicedToArray(_ref11, 2),
+        k = _ref12[0],
+        l = _ref12[1];
       return "<div><label for=\"e-d".concat(k, "\">").concat(l, "</label><input class=\"in\" data-ef id=\"e-d").concat(k, "\" type=\"number\" inputmode=\"numeric\" min=\"0\" value=\"").concat(+d[k] || 0, "\"></div>");
-    }).join(''), "</div>\n <label for=\"e-note\">Notes</label><textarea class=\"in\" data-ef id=\"e-note\">").concat(esc(r.note || ''), "</textarea>\n ").concat(r.perm ? '' : "<label class=\"ck\"><input type=\"checkbox\" data-ef id=\"e-ready\" ".concat(r.ready ? 'checked' : '', "> Mark room ready</label>"), "\n ").concat(r.photos.length ? '<label>Photos</label>' : '').concat(photoHtml(r, true), "\n <div class=\"msg\" id=\"e-msg\">Changes save on their own</div>\n <button class=\"btn pri\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Done</button>"));
+    }).join(''), "</div>\n <label for=\"e-note\">Notes</label><textarea class=\"in\" data-ef id=\"e-note\">").concat(esc(r.note || ''), "</textarea>\n ").concat(r.perm ? '' : "<label class=\"ck\"><input type=\"checkbox\" data-ef id=\"e-ready\" ".concat(r.ready ? 'checked' : '', "> Mark room ready</label>"), "\n ").concat(r.photos.length ? '<label>Photos</label>' : '').concat(photoHtml(r, true, 'ALL'), "\n <div class=\"msg\" id=\"e-msg\">Changes save on their own</div>\n <button class=\"btn pri\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Done</button>"));
   };
   var openArea = function openArea(a) {
     cur = null;
@@ -848,7 +861,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   var openPhoto = function openPhoto(id, i) {
     var p = R[id].photos[i];
     if (!p) return;
-    show("<div class=\"sh\"><h3>".concat(esc(R[id].name), "</h3>").concat(X, "</div><div class=\"meta\">").concat(esc(p.at || ''), "</div><img class=\"big\" src=\"").concat(esc(purl(p)), "\" alt=\"Room photo\"><button class=\"btn\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Back</button>"));
+    show("<div class=\"sh\"><h3>".concat(esc(R[id].name)).concat(p.tvl ? ' · ' + esc(p.tvl) : '', "</h3>").concat(X, "</div><div class=\"meta\">").concat(esc(p.at || ''), "</div><img class=\"big\" src=\"").concat(esc(purl(p)), "\" alt=\"Room photo\"><button class=\"btn\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Back</button>"));
   };
   var close = function close() {
     $('veil').hidden = true;
@@ -975,12 +988,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }, bad ? 4000 : 1200);
   };
   var addCm = /*#__PURE__*/function () {
-    var _addCm = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8(id) {
-      var tx, text, at, cid, doc, _t4;
+    var _addCm = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8(id, tv, btn) {
+      var tx, text, at, cid, tt, doc, _t4;
       return _regenerator().w(function (_context9) {
         while (1) switch (_context9.p = _context9.n) {
           case 0:
-            tx = $('cm-txt');
+            tx = btn && btn.parentNode.querySelector('textarea') || $('cm-txt');
             text = (tx && tx.value || '').trim();
             if (!(!text || !db)) {
               _context9.n = 1;
@@ -990,6 +1003,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           case 1:
             at = new Date().toISOString();
             cid = at.replace(/[^0-9]/g, '') + Math.random().toString(36).slice(2, 6);
+            tt = tv && T.find(function (t) {
+              return t.id === tv;
+            });
             doc = {
               room: id,
               text: text,
@@ -997,6 +1013,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               at: at,
               done: false
             };
+            if (tv) {
+              doc.tv = tv;
+              doc.tvl = tt ? "TV ".concat(tt.no || '', " ").concat(tt.size ? tt.size + '"' : '').replace(/\s+/g, ' ').trim() : 'TV';
+            }
             cms[cid] = doc;
             mark('comments', cid, doc);
             tx.value = '';
@@ -1007,7 +1027,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           case 3:
             flash('Posted');
             _context9.n = 4;
-            return addLog(id, 'Comment added', '', text.slice(0, 120));
+            return addLog(id, doc.tvl ? doc.tvl + ' comment' : 'Comment added', '', text.slice(0, 120));
           case 4:
             _context9.n = 6;
             break;
@@ -1023,7 +1043,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee8, null, [[2, 5]]);
     }));
-    function addCm(_x10) {
+    function addCm(_x10, _x11, _x12) {
       return _addCm.apply(this, arguments);
     }
     return addCm;
@@ -1071,7 +1091,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee9, null, [[2, 5]]);
     }));
-    function doneCm(_x11) {
+    function doneCm(_x13) {
       return _doneCm.apply(this, arguments);
     }
     return doneCm;
@@ -1123,7 +1143,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee0, null, [[2, 4]]);
     }));
-    function addLog(_x12, _x13, _x14, _x15) {
+    function addLog(_x14, _x15, _x16, _x17) {
       return _addLog.apply(this, arguments);
     }
     return addLog;
@@ -1215,10 +1235,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             SZ.forEach(function (z) {
               if ((+r.need[z] || 0) !== (need[z] || 0)) ch.push(["".concat(z, "\" needed"), +r.need[z] || 0, need[z] || 0]);
             });
-            [['in', 'Decoders in'], ['todo', 'Decoders to do'], ['spare', 'Spare decoders']].forEach(function (_ref10) {
-              var _ref11 = _slicedToArray(_ref10, 2),
-                k = _ref11[0],
-                l = _ref11[1];
+            [['in', 'Decoders in'], ['todo', 'Decoders to do'], ['spare', 'Spare decoders']].forEach(function (_ref14) {
+              var _ref15 = _slicedToArray(_ref14, 2),
+                k = _ref15[0],
+                l = _ref15[1];
               if ((+(r.dec || {})[k] || 0) !== dec[k]) ch.push([l, +(r.dec || {})[k] || 0, dec[k]]);
             });
             if ((r.note || '') !== note) ch.push(['Notes', r.note || '', note]);
@@ -1272,7 +1292,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee11, null, [[3, 8]]);
     }));
-    function saveRoom(_x16) {
+    function saveRoom(_x18) {
       return _saveRoom.apply(this, arguments);
     }
     return saveRoom;
@@ -1340,7 +1360,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee13, null, [[4, 6], [2, 8]]);
     }));
-    function removePhoto(_x18, _x19) {
+    function removePhoto(_x20, _x21) {
       return _removePhoto.apply(this, arguments);
     }
     return removePhoto;
@@ -1376,7 +1396,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee14, null, [[0, 3]]);
     }));
-    function shrink(_x20) {
+    function shrink(_x22) {
       return _shrink.apply(this, arguments);
     }
     return shrink;
@@ -1452,7 +1472,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee15, null, [[2, 4]]);
     }));
-    function readCode(_x21, _x22, _x23, _x24) {
+    function readCode(_x23, _x24, _x25, _x26) {
       return _readCode.apply(this, arguments);
     }
     return readCode;
@@ -1560,7 +1580,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee16, null, [[10, 11], [2, 5]]);
     }));
-    function decode(_x25) {
+    function decode(_x27) {
       return _decode.apply(this, arguments);
     }
     return decode;
@@ -1602,7 +1622,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee18, null, [[2, 5]]);
     }));
-    function delScan(_x26) {
+    function delScan(_x28) {
       return _delScan.apply(this, arguments);
     }
     return delScan;
@@ -2103,6 +2123,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var ap = e.target.closest('[data-addph]');
     if (ap) {
       photoRoom = ap.dataset.addph;
+      photoTv = ap.dataset.phtv || '';
+      photoNo = (T.find(function (t) {
+        return t.id === photoTv;
+      }) || {}).no || '';
       return $('p-file').click();
     }
     var r = e.target.closest('[data-r]');
@@ -2125,7 +2149,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       });
     }
     var ca = e.target.closest('[data-cmadd]');
-    if (ca) return addCm(ca.dataset.cmadd);
+    if (ca) return addCm(ca.dataset.cmadd, ca.dataset.tv || '', ca);
     var cd = e.target.closest('[data-cmdone]');
     if (cd) return doneCm(cd.dataset.cmdone);
     var dl = e.target.closest('[data-del]');
@@ -2193,16 +2217,18 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       }
     }, _callee10, null, [[1, 3]]);
   }));
-  var photoRoom = null;
+  var photoRoom = null,
+    photoTv = '',
+    photoNo = '';
   $('p-file').onchange = /*#__PURE__*/function () {
-    var _ref12 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(e) {
-      var f, id, m, blob, a, r, photos, m2, _t0;
+    var _ref16 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(e) {
+      var f, id, ptv, pno, m, blob, a, r, np, photos, m2, _t0;
       return _regenerator().w(function (_context13) {
         while (1) switch (_context13.p = _context13.n) {
           case 0:
             f = e.target.files[0];
             e.target.value = '';
-            id = photoRoom;
+            id = photoRoom, ptv = photoTv, pno = photoNo;
             if (!(!f || !id || !assets)) {
               _context13.n = 1;
               break;
@@ -2221,12 +2247,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           case 4:
             a = _context13.v;
             r = R[id];
-            photos = [].concat(_toConsumableArray(r.photos), [{
+            np = {
               id: a.id,
               url: a.url,
               at: now(),
               by: me
-            }]);
+            };
+            if (ptv) {
+              np.tv = ptv;
+              np.tvl = 'TV ' + pno;
+            }
+            photos = [].concat(_toConsumableArray(r.photos), [np]);
             _context13.n = 5;
             return db.doc(P('rooms') + '/' + id).set({
               need: r.need,
@@ -2246,8 +2277,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               photos: photos
             });
             _context13.n = 6;
-            return addLog(id, 'Photo added', '', "".concat(photos.length, " photos"));
+            return addLog(id, ptv ? 'TV ' + pno + ' photo added' : 'Photo added', '', "".concat(photos.length, " photos"));
           case 6:
+            flash('Photo saved');
             render();
             _context13.n = 8;
             break;
@@ -2261,8 +2293,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee12, null, [[2, 7]]);
     }));
-    return function (_x17) {
-      return _ref12.apply(this, arguments);
+    return function (_x19) {
+      return _ref16.apply(this, arguments);
     };
   }();
   $('fab').onclick = function () {
