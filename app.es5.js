@@ -4549,7 +4549,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (v && $('v-' + v)) setView(v);
   } catch (e) {}
   drawYears();
-  var APPV = '32';
+  var APPV = '33';
   var vChk = 0;
   verCheck();
   document.addEventListener('visibilitychange', function () {
