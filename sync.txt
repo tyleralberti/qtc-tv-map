@@ -93,6 +93,12 @@ function cols_(sh) {
 function findRow_(sh, c, b, doc) {
   var last = sh.getLastRow(); if (last < 4 || !c.ser) return 0;
   var vals = sh.getRange(4, c.ser, last - 3, 1).getValues().map(function (r) { return norm_(r[0]); });
+  // A serial typed in the app: its own row in the sheet, or the TV's starting row.
+  if (doc.ser_app) {
+    if (b && b.row >= 4) return b.row;
+    var k = norm_(doc.ser), j0 = k ? vals.indexOf(k) : -1;
+    return j0 >= 0 ? j0 + 4 : 0;
+  }
   var keys = [b && b.serial, doc.ser, doc.serial].map(norm_).filter(function (x) { return x; });
   if (b && b.row >= 4) {
     var at = vals[b.row - 4];
@@ -123,7 +129,7 @@ function syncNow() {
       var want = {del: !!d.del, inst: !!d.inst, ddel: !!d.ddel, dinst: !!d.dinst};
       if (c.hdel) { want.hdel = !!hdel; want.hdmi = !!d.hdmi; } else { want.hdmi = !!hdel; }
       if ('dec' in d) want.dec = String(d.dec || '');
-      if ('ser' in d && d.ser) want.ser = String(d.ser);
+      if ('ser' in d && (d.ser || d.ser_app)) want.ser = String(d.ser || '');
       if ('cmt' in d) want.cmt = String(d.cmt || '');
       Object.keys(want).forEach(function (k) {
         if (!c[k]) return;
@@ -157,24 +163,22 @@ function sheetWins_(ss, base, rows, seen) {
     all.forEach(function (v, i) {
       var row = i + 4, g = function (f) { return c[f] ? v[c[f] - 1] : null; };
       var ser = String(g('ser') == null ? '' : g('ser')).trim(), ns = norm_(ser);
-      var b = mine.filter(function (t) { return t.row === row && norm_(t.serial) === ns; })[0]
-           || (ns ? mine.filter(function (t) { return norm_(t.serial) === ns; })[0] : null)
-           || mine.filter(function (t) { return t.row === row && !t.serial; })[0];
+      var b = pick_(mine, docs, row, ns);
       if (!b || done[b.id]) return; done[b.id] = 1;
       var d = docs[b.id], s = b.s || {}, cur = function (f) { return d && (f in d) ? !!d[f] : !!s[f]; };
       var hd = g('hdmi') === true, sheet = {del: g('del') === true, inst: g('inst') === true, ddel: g('ddel') === true, dinst: g('dinst') === true, hdmi: hd};
       var dec = String(g('dec') == null ? '' : g('dec')).trim();
       var appDec = d && ('dec' in d) ? String(d.dec || '') : (b.dec || '');
-      var appSer = d && d.ser ? d.ser : b.serial;
+      var appSer = d && (d.ser || d.ser_app) ? (d.ser || '') : b.serial;
       var appCmt = d && ('cmt' in d) ? txt_(d.cmt) : (b.cmt || ''), sCmt = c.cmt ? txt_(g('cmt')) : appCmt;
       var diff = ['del', 'inst', 'ddel', 'dinst', 'hdmi'].some(function (f) { return cur(f) !== sheet[f]; })
-              || norm_(dec) !== norm_(appDec) || (ns && ns !== norm_(appSer)) || sCmt !== appCmt;
+              || norm_(dec) !== norm_(appDec) || ((ns || (d && d.ser_app)) && ns !== norm_(appSer)) || sCmt !== appCmt;
       if (!diff) return;
       var path = COL + '/' + b.id;
       if (d) { var now = rpc_('qtc_get', {p_pass: pass_(), p_path: path}) || {}; if ((now.at || '') !== (d.at || '')) return; }
       var doc = {del: sheet.del, inst: sheet.inst, ddel: sheet.ddel, dinst: sheet.dinst, hdmi: hd,
-        hdel: c.hdel ? g('hdel') === true : hd, dec: dec, ser: ser || b.serial, cmt: sCmt,
-        room: (d && d.room) || b.room, size: String(size), serial: ser || b.serial,
+        hdel: c.hdel ? g('hdel') === true : hd, dec: dec, ser: d && d.ser_app ? ser : (ser || b.serial), cmt: sCmt,
+        room: (d && d.room) || b.room, size: String(size), serial: d && d.ser_app ? ser : (ser || b.serial),
         at: new Date().toISOString(), by: 'Sheet'};
       rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
       seen[b.id] = doc.at + '|Sheet'; n++;
@@ -194,13 +198,13 @@ function sheetEdit(e) {
   var c1 = e.range.getColumn(), c2 = e.range.getLastColumn();
   if (!used.some(function (x) { return x >= c1 && x <= c2; })) return;
   var base = base_(), list = tvList_(base).filter(function (t) { return Number(t.size) === size; });
-  var seen = JSON.parse(P.getProperty('SEEN') || '{}');
+  var seen = JSON.parse(P.getProperty('SEEN') || '{}'), docs = {};
+  (rpc_('qtc_list', {p_pass: pass_(), p_col: COL}) || []).forEach(function (x) { docs[x.path.split('/').pop()] = x.data || {}; });
   for (var r = Math.max(4, e.range.getRow()); r <= e.range.getLastRow(); r++) {
     var v = sh.getRange(r, 1, 1, sh.getLastColumn()).getValues()[0];
     var g = function (k) { return c[k] ? v[c[k] - 1] : null; };
     var ser = String(g('ser') == null ? '' : g('ser')).trim(), ns = norm_(ser);
-    var b = list.filter(function (t) { return t.row === r && (norm_(t.serial) === ns || !t.serial); })[0]
-         || (ns ? list.filter(function (t) { return norm_(t.serial) === ns; })[0] : null);
+    var b = pick_(list, docs, r, ns);
     if (!b) continue;
     var path = COL + '/' + b.id;
     var old = rpc_('qtc_get', {p_pass: pass_(), p_path: path}) || {};
@@ -208,9 +212,9 @@ function sheetEdit(e) {
     var doc = {
       del: g('del') === true, inst: g('inst') === true, ddel: g('ddel') === true, dinst: g('dinst') === true,
       hdmi: hd, hdel: c.hdel ? g('hdel') === true : hd,
-      dec: String(g('dec') == null ? '' : g('dec')).trim(), ser: ser || b.serial,
+      dec: String(g('dec') == null ? '' : g('dec')).trim(), ser: old.ser_app ? ser : (ser || b.serial),
       cmt: c.cmt ? txt_(g('cmt')) : (old.cmt || ''),
-      room: old.room || b.room, size: String(size), serial: ser || b.serial,
+      room: old.room || b.room, size: String(size), serial: old.ser_app ? ser : (ser || b.serial),
       at: new Date().toISOString(), by: 'Sheet'
     };
     rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
@@ -220,6 +224,16 @@ function sheetEdit(e) {
   try { var ss = ss_(), rows = rpc_('qtc_list', {p_pass: pass_(), p_col: COL}) || []; counts_(ss, base, rows); } catch (x) {}
 }
 
+// Which TV a sheet row belongs to. A serial typed in the app wins over the sheet's starting serial.
+function pick_(list, docs, row, ns) {
+  var own = function (t) { var d = docs[t.id]; return d && d.ser_app ? norm_(d.ser) : null; };
+  var ok = function (t) { var o = own(t); return o === null || o === ns; };
+  return (ns ? list.filter(function (t) { return own(t) === ns && t.row === row; })[0] || list.filter(function (t) { return own(t) === ns; })[0] : null)
+      || list.filter(function (t) { return ok(t) && t.row === row && norm_(t.serial) === ns; })[0]
+      || (ns ? list.filter(function (t) { return ok(t) && norm_(t.serial) === ns; })[0] : null)
+      || list.filter(function (t) { return ok(t) && t.row === row && !t.serial; })[0]
+      || (!ns ? list.filter(function (t) { return own(t) === '' && t.row === row; })[0] : null);
+}
 function tvList_(base) { return Object.keys(base).filter(function (k) { return k !== '__rooms'; }).map(function (k) { return base[k]; }); }
 function rooms_(base) { return base.__rooms || {}; }
 function cb_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
