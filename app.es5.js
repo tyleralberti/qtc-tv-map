@@ -304,7 +304,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                       return BK.list(c);
                     case 2:
                       rows = _t10(_context5.v, c);
-                      sig = JSON.stringify(rows);
+                      sig = JSON.stringify(rows.slice().sort(function (x, y) {
+                        return x.id < y.id ? -1 : x.id > y.id ? 1 : 0;
+                      }));
                       subs.filter(function (s) {
                         return s.col === c && s.sig !== sig;
                       }).forEach(function (s) {
