@@ -86,17 +86,22 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 .cmd{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad);vertical-align:1px;flex:none}
 .cm{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--card);font-size:15px}.cm.done{border-left-color:var(--line);opacity:.65}.cm .btn{margin-top:6px}
 .tv .grp{border-top:1px solid var(--line);margin-top:8px;padding-top:2px}.dl{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+.prog{display:flex;gap:12px;margin:8px 0 0}.pb{flex:1;font-size:13px}.pb b{font-size:15px}.pb i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:3px}.pb u{display:block;height:100%;background:var(--ball);text-decoration:none}
+.qn{background:var(--warn);color:#fff;border-radius:8px;padding:0 8px;font-weight:700}
+.slots{display:flex;gap:6px;flex-wrap:wrap}.slot{flex:1;min-height:44px;border:1px dashed var(--mut);border-radius:10px;background:var(--card);font-size:14px;font-weight:600;padding:0 8px;cursor:pointer}.slot b{margin-right:4px}.slot.on{border:1px solid var(--ok);background:#e8f6ee;color:#13633a}
+.ph .pk{position:absolute;left:4px;bottom:4px;background:rgba(19,35,58,.75);color:#fff;font-size:11px;border-radius:6px;padding:0 5px}.ph .pk.wait{left:auto;right:4px;background:var(--warn)}
 #flash{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:700;padding:8px 16px;border-radius:20px;z-index:40;font-size:15px}#flash.bad{background:var(--bad)}#flash[hidden]{display:none}
 </style>
 </head>
 <body>
 <header>
 <select class="yr" id="yr" aria-label="Year"><option>2027</option></select><button class="yr" id="who" style="margin-right:6px" aria-label="Sign out">Me</button><h1>QTC TVs</h1>
-<div class="stats" id="stats">Loading</div>
+<div class="prog" id="prog"></div><div class="stats" id="stats">Loading</div>
 <nav role="tablist">
 <button data-v="l1" aria-selected="true">Level 1</button>
 <button data-v="site">Site</button>
 <button data-v="rooms">Rooms</button>
+<button data-v="left">Left</button>
 <button data-v="issues">Issues</button>
 <button data-v="log">Log</button>
 </nav>
@@ -115,6 +120,11 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 <section class="view" id="v-rooms" hidden>
 <div class="tools"><input class="search" id="q" type="search" placeholder="Room, serial" aria-label="Search rooms or serials"></div>
 <div id="roomlist"></div>
+</section>
+<section class="view" id="v-left" hidden>
+<div class="tools"><span class="small sp" id="leftinfo"></span><button class="btn sm" id="report">Handover PDF</button></div>
+<div class="msg" id="leftmsg"></div>
+<div id="leftlist"></div>
 </section>
 <section class="view" id="v-issues" hidden>
 <div class="tools"><span class="sp"></span><button class="btn sm" id="copy">Copy scans</button></div>
@@ -152,7 +162,7 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 <label for="s-dec">Decoder serial</label>
 <div class="ir"><input class="in" id="s-dec" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="d-cam" type="button">Photo</button></div>
 <input type="file" accept="image/*" capture="environment" id="d-file" class="hide">
-<input type="file" accept="image/*" capture="environment" id="p-file" class="hide">
+<input type="file" accept="image/*" capture="environment" id="p-file" class="hide"><input type="file" accept="image/*" multiple id="g-file" class="hide">
 <div class="msg" id="d-msg"></div>
 <div class="ir" style="margin-top:14px"><button class="btn pri" id="s-save" style="flex:1">Save</button></div>
 <div class="msg" id="s-res"></div>
@@ -161,6 +171,6 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 <script src="zxing.min.js" defer></script>
 <script src="poly.js"></script>
 <script src="config.js"></script>
-<script src="app.es5.js?v=5"></script>
+<script src="app.es5.js?v=6"></script>
 </body>
 </html>
