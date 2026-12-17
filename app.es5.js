@@ -531,6 +531,23 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       t.dec = t.dec || t.decoder || '';
       t.ser = 'ser' in k ? k.ser : t.scanSerial || t.serial || '';
     });
+    var sn = function sn(x) {
+      var m = String(x || '').match(/\d+/);
+      return m ? +m[0] : 999;
+    };
+    var byR = {};
+    out.forEach(function (t) {
+      if (t.room === 'unassigned' || t.room === 'spare') return;
+      (byR[t.room] = byR[t.room] || []).push(t);
+    });
+    Object.values(byR).forEach(function (a) {
+      a.sort(function (x, y) {
+        return (+y.size || 0) - (+x.size || 0) || sn(x.spot) - sn(y.spot) || (x.row || 999) - (y.row || 999);
+      });
+      a.forEach(function (t, i) {
+        t.no = i + 1;
+      });
+    });
     return out;
   };
   var roomStat = function roomStat(r) {
@@ -754,7 +771,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         k = _ref8[0];
       return 'No ' + k;
     }).join(', ') : '';
-    return "<div class=\"tv\"><div class=\"top\"><span class=\"sz\">".concat(t.size ? t.size + '"' : '?', "</span>").concat(t.spot ? "<span class=\"pill\">".concat(esc(/^\d$/.test(t.spot) ? 'No ' + t.spot : t.spot), "</span>") : '').concat(fl, "</div>\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV serial</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'Delivered')).concat(CK(t, 'inst', 'Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder serial</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Delivered')).concat(CK(t, 'dinst', 'Installed'), "</div></div>\n <div class=\"grp\"><div class=\"dl\">HDMI cable</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Delivered'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.comment ? ' · ' + esc(t.comment) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n <div class=\"ir\" style=\"margin-top:6px\"><button class=\"btn sm\" data-scan=\"").concat(esc(t.id), "\">").concat(t.scanId ? 'Edit' : 'Check in', "</button>").concat(t.scanId ? "<button class=\"btn sm\" data-del=\"".concat(esc(t.scanId), "\">Undo</button>") : '', "</div></div>");
+    return "<div class=\"tv\"><div class=\"top\"><span class=\"sz\">".concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '').concat(t.spot && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl, "</div>\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV ").concat(t.no || '', " serial</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'Delivered')).concat(CK(t, 'inst', 'Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder ").concat(t.no || '', " serial</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Delivered')).concat(CK(t, 'dinst', 'Installed'), "</div></div>\n <div class=\"grp\"><div class=\"dl\">HDMI cable</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Delivered'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.comment ? ' · ' + esc(t.comment) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n <div class=\"ir\" style=\"margin-top:6px\"><button class=\"btn sm\" data-scan=\"").concat(esc(t.id), "\">").concat(t.scanId ? 'Edit' : 'Check in', "</button>").concat(t.scanId ? "<button class=\"btn sm\" data-del=\"".concat(esc(t.scanId), "\">Undo</button>") : '', "</div></div>");
   };
   var cmHtml = function cmHtml(id) {
     var l = Object.keys(cms).map(function (k) {
@@ -797,7 +814,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return r.need[z];
     }).map(function (z) {
       return "<span class=\"pill\">".concat(z, "\" x").concat(r.need[z], "</span>");
-    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n ").concat(r.note ? "<div class=\"note\">".concat(esc(r.note), "</div>") : '', "\n ").concat(photoHtml(r), "\n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button>").concat(assets ? "<button class=\"btn\" style=\"flex:1\" data-addph=\"".concat(esc(id), "\">Add photo</button>") : '', "</div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(s.tv.map(tvHtml).join('') || '<p class="small">No TVs logged for this room</p>', "\n <h2>Comments</h2>").concat(cmHtml(id), "\n <textarea class=\"in\" id=\"cm-txt\" placeholder=\"Add a comment\"></textarea><button class=\"btn\" style=\"width:100%;margin-top:6px\" data-cmadd=\"").concat(esc(id), "\">Post</button>\n <button class=\"btn pri\" style=\"width:100%;margin-top:8px\" data-scanroom=\"").concat(esc(id), "\">Scan TV here</button>"), quiet);
+    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n ").concat(r.note ? "<div class=\"note\">".concat(esc(r.note), "</div>") : '', "\n ").concat(photoHtml(r), "\n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button>").concat(assets ? "<button class=\"btn\" style=\"flex:1\" data-addph=\"".concat(esc(id), "\">Add photo</button>") : '', "</div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(_toConsumableArray(s.tv).sort(function (a, b) {
+      return (a.no || 99) - (b.no || 99);
+    }).map(tvHtml).join('') || '<p class="small">No TVs logged for this room</p>', "\n <h2>Comments</h2>").concat(cmHtml(id), "\n <textarea class=\"in\" id=\"cm-txt\" placeholder=\"Add a comment\"></textarea><button class=\"btn\" style=\"width:100%;margin-top:6px\" data-cmadd=\"").concat(esc(id), "\">Post</button>\n <button class=\"btn pri\" style=\"width:100%;margin-top:8px\" data-scanroom=\"").concat(esc(id), "\">Scan TV here</button>"), quiet);
   };
   var openEdit = function openEdit(id) {
     var r = R[id];
