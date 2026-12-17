@@ -1428,7 +1428,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         k = _ref8[0];
       return 'No ' + k;
     }).join(', ') : '';
-    return "<div class=\"tv\"><div class=\"top\">".concat(arrow ? "<button class=\"arr ab\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"true\" aria-label=\"Close this TV\">\u25BE</button>") : '', "<span class=\"sz\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '').concat(t.spot && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl, "</div>").concat(dupOpen === t.id ? dupHtml(t) : '', "\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV ").concat(t.no || '', " Serial number</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'TV Delivered')).concat(CK(t, 'inst', 'TV Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder ").concat(t.no || '', " S/N</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder S/N\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Decoder Delivered')).concat(CK(t, 'dinst', 'Decoder Installed'), "</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Decoder HDMI Installed'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n ").concat(slots(t)).concat(R[t.room] ? photoHtml(R[t.room], false, t.id) : '').concat(tvCm(t), "</div>");
+    return "<div class=\"tv\"><div class=\"top\">".concat(arrow ? "<button class=\"arr ab\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"true\" aria-label=\"Close this TV\">\u25BE</button>") : '', "<span class=\"sz\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(t.no ? "<span class=\"pill\">TV ".concat(t.no, "</span>") : '').concat(t.spot && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl, "</div>").concat(dupOpen === t.id ? dupHtml(t) : '', "\n <div class=\"grp\"><label class=\"dl\" for=\"ts-").concat(esc(t.id), "\">TV ").concat(t.no || '', " Serial number</label><input class=\"in\" id=\"ts-").concat(esc(t.id), "\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'TV Delivered')).concat(CK(t, 'inst', 'TV Installed'), "</div></div>\n <div class=\"grp\"><label class=\"dl\" for=\"dc-").concat(esc(t.id), "\">Decoder ").concat(t.no || '', " S/N</label><input class=\"in\" id=\"dc-").concat(esc(t.id), "\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"Decoder S/N\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Decoder Delivered')).concat(CK(t, 'dinst', 'Decoder Installed'), "</div><div class=\"cks\">").concat(CK(t, 'hdel', 'Decoder HDMI Installed'), "</div></div>\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '', "\n <div class=\"kv\">").concat(acc ? esc(acc) : '').concat(t.from && t.from !== t.room ? ' · Sheet: ' + esc((R[t.from] || {}).name || t.from) : '', "</div>\n ").concat(slots(t)).concat(R[t.room] ? photoHtml(R[t.room], !!assets, t.id, 'room') : '').concat(tvCm(t), "</div>");
   };
   var tvToggle = function tvToggle(k) {
     var t = T.find(function (x) {
@@ -1503,13 +1503,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return u < v ? -1 : u > v ? 1 : 0;
     });
   };
-  var photoHtml = function photoHtml(r, rm, tv) {
+  var photoHtml = function photoHtml(r, rm, tv, back) {
     var L = photosOf(r.id).filter(function (p) {
       return tv === 'ALL' || (tv ? p.tv === tv : !p.tv);
     });
     if (!L.length) return '';
     return "<div class=\"ph\">".concat(L.map(function (p, i) {
-      return "<button data-ph=\"".concat(esc(p.key), "\" aria-label=\"Photo ").concat(i + 1, "\"><img src=\"").concat(esc(purl(p)), "\" alt=\"\">").concat(p.kind && KD[p.kind] ? "<span class=\"pk\">".concat(KD[p.kind], "</span>") : '').concat(p.pending ? '<span class="pk wait">Waiting</span>' : '').concat(rm ? "<span class=\"rm\" data-phrm=\"".concat(esc(p.key), "\" aria-label=\"Remove photo\">\xD7</span>") : '', "</button>");
+      return "<button data-ph=\"".concat(esc(p.key), "\" aria-label=\"Photo ").concat(i + 1, "\"><img src=\"").concat(esc(purl(p)), "\" alt=\"\">").concat(p.kind && KD[p.kind] ? "<span class=\"pk\">".concat(KD[p.kind], "</span>") : '').concat(p.pending ? '<span class="pk wait">Waiting</span>' : '').concat(rm && !p.pending ? "<span class=\"rm\" data-phrm=\"".concat(esc(p.key), "\" data-back=\"").concat(back || 'edit', "\" role=\"button\" aria-label=\"Delete photo\">\xD7</span>") : '', "</button>");
     }).join(''), "</div>");
   };
   var show = function show(html, keep) {
@@ -1539,7 +1539,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return tvSum(t, id);
     }).join('') || '<p class="small">No TVs logged for this room</p>', "\n <h2>General shots ").concat(photosOf(id).filter(function (p) {
       return !p.tv;
-    }).length, "</h2>").concat(photoHtml(r, false, null)).concat(assets ? "<button class=\"btn\" style=\"width:100%\" data-gen=\"".concat(esc(id), "\">Add shots</button>") : '', "\n <h2>Notes</h2>").concat(roomNotes(r)).concat(legacyCm(id), "\n <div class=\"cmw\"><textarea class=\"in cmtx\" id=\"rn-txt\" rows=\"2\" placeholder=\"Add a note\"></textarea><button class=\"btn\" data-rnadd=\"").concat(esc(id), "\">Post</button></div>"), quiet);
+    }).length, "</h2>").concat(photoHtml(r, !!assets, null, 'room')).concat(assets ? "<button class=\"btn\" style=\"width:100%\" data-gen=\"".concat(esc(id), "\">Add shots</button>") : '', "\n <h2>Notes</h2>").concat(roomNotes(r)).concat(legacyCm(id), "\n <div class=\"cmw\"><textarea class=\"in cmtx\" id=\"rn-txt\" rows=\"2\" placeholder=\"Add a note\"></textarea><button class=\"btn\" data-rnadd=\"").concat(esc(id), "\">Post</button></div>"), quiet);
   };
   var roomNotes = function roomNotes(r) {
     var L = noteLines(r);
@@ -2490,12 +2490,136 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     }
     return upOne;
   }();
+  var putPhoto = /*#__PURE__*/function () {
+    var _putPhoto = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19(f, id, ptv, kind) {
+      var rd, res, code, t, fd, cur0, _t39, _t40;
+      return _regenerator().w(function (_context21) {
+        while (1) switch (_context21.p = _context21.n) {
+          case 0:
+            if (!(!f || !id || !assets || !db)) {
+              _context21.n = 1;
+              break;
+            }
+            return _context21.a(2);
+          case 1:
+            flash('Saving photo…');
+            rd = (kind === 'label' || kind === 'dec') && ptv ? decode(f).catch(function () {
+              return null;
+            }) : null;
+            _context21.p = 2;
+            _context21.n = 3;
+            return upOne(f, id, ptv, kind);
+          case 3:
+            res = _context21.v;
+            render();
+            saved(res, 'Photo saved');
+            _t39 = rd;
+            if (!_t39) {
+              _context21.n = 5;
+              break;
+            }
+            _context21.n = 4;
+            return rd;
+          case 4:
+            _t39 = _context21.v;
+          case 5:
+            code = _t39;
+            t = ptv && T.find(function (x) {
+              return x.id === ptv;
+            });
+            if (!(t && okCode(code))) {
+              _context21.n = 8;
+              break;
+            }
+            fd = kind === 'label' ? 'ser' : 'dec';
+            cur0 = fd === 'ser' ? t.ser : t.dec;
+            if (cur0) {
+              _context21.n = 7;
+              break;
+            }
+            _context21.n = 6;
+            return setTV(t.id, fd, code);
+          case 6:
+            flash((fd === 'ser' ? 'TV' : 'Decoder') + ' serial filled from photo: ' + code);
+            _context21.n = 8;
+            break;
+          case 7:
+            if (norm(cur0) !== norm(code)) flash('Photo reads ' + code + '. Check the serial.', 1);
+          case 8:
+            _context21.n = 10;
+            break;
+          case 9:
+            _context21.p = 9;
+            _t40 = _context21.v;
+            flash('Photo not saved. ' + (_t40 && _t40.message || ''), 1);
+          case 10:
+            return _context21.a(2);
+        }
+      }, _callee19, null, [[2, 9]]);
+    }));
+    function putPhoto(_x33, _x34, _x35, _x36) {
+      return _putPhoto.apply(this, arguments);
+    }
+    return putPhoto;
+  }();
+  var putShots = /*#__PURE__*/function () {
+    var _putShots = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(fs, id) {
+      var q, ok, i, res, _t41;
+      return _regenerator().w(function (_context22) {
+        while (1) switch (_context22.p = _context22.n) {
+          case 0:
+            if (!(!fs.length || !id || !assets || !db)) {
+              _context22.n = 1;
+              break;
+            }
+            return _context22.a(2);
+          case 1:
+            q = 0, ok = 0;
+            i = 0;
+          case 2:
+            if (!(i < fs.length)) {
+              _context22.n = 7;
+              break;
+            }
+            flash("Saving shot ".concat(i + 1, " of ").concat(fs.length, "\u2026"));
+            _context22.p = 3;
+            _context22.n = 4;
+            return upOne(fs[i], id, '', '');
+          case 4:
+            res = _context22.v;
+            ok++;
+            if (res.queued) q++;
+            render();
+            _context22.n = 6;
+            break;
+          case 5:
+            _context22.p = 5;
+            _t41 = _context22.v;
+          case 6:
+            i++;
+            _context22.n = 2;
+            break;
+          case 7:
+            flash(ok < fs.length ? "".concat(fs.length - ok, " shot").concat(fs.length - ok > 1 ? 's' : '', " not saved") : q ? QM : ok > 1 ? ok + ' shots saved' : 'Shot saved', ok < fs.length);
+          case 8:
+            return _context22.a(2);
+        }
+      }, _callee20, null, [[3, 5]]);
+    }));
+    function putShots(_x37, _x38) {
+      return _putShots.apply(this, arguments);
+    }
+    return putShots;
+  }();
   var removePhoto = /*#__PURE__*/function () {
-    var _removePhoto = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(id, k) {
-      var pk, old, i, r, p, photos, _t42, _t43, _t44, _t45;
+    var _removePhoto = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(id, k, back) {
+      var reopen, pk, old, i, r, p, photos, _t42, _t43, _t44, _t45;
       return _regenerator().w(function (_context23) {
         while (1) switch (_context23.p = _context23.n) {
           case 0:
+            reopen = function reopen() {
+              return back === 'room' ? openRoom(id, true) : openEdit(id);
+            };
             if (db) {
               _context23.n = 1;
               break;
@@ -2529,7 +2653,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             flash('Not removed.', 1);
           case 6:
             buildRooms();
-            return _context23.a(2, openEdit(id));
+            return _context23.a(2, reopen());
           case 7:
             i = +String(k).slice(1);
             r = R[id];
@@ -2577,7 +2701,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             _t44 = _context23.v;
           case 14:
             buildRooms();
-            openEdit(id);
+            reopen();
             _context23.n = 16;
             break;
           case 15:
@@ -2589,7 +2713,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee21, null, [[11, 13], [9, 15], [3, 5]]);
     }));
-    function removePhoto(_x35, _x36) {
+    function removePhoto(_x39, _x40, _x41) {
       return _removePhoto.apply(this, arguments);
     }
     return removePhoto;
@@ -2637,7 +2761,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee22, null, [[0, 4]]);
     }));
-    function shrink(_x37) {
+    function shrink(_x42) {
       return _shrink.apply(this, arguments);
     }
     return shrink;
@@ -2713,7 +2837,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee23, null, [[2, 4]]);
     }));
-    function readCode(_x38, _x39, _x40, _x41) {
+    function readCode(_x43, _x44, _x45, _x46) {
       return _readCode.apply(this, arguments);
     }
     return readCode;
@@ -2821,7 +2945,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee24, null, [[10, 11], [2, 5]]);
     }));
-    function decode(_x42) {
+    function decode(_x47) {
       return _decode.apply(this, arguments);
     }
     return decode;
@@ -2863,7 +2987,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         }
       }, _callee26, null, [[2, 5]]);
     }));
-    function delScan(_x43) {
+    function delScan(_x48) {
       return _delScan.apply(this, arguments);
     }
     return delScan;
@@ -3506,7 +3630,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var rm = e.target.closest('[data-phrm]');
     if (rm) {
       e.stopPropagation();
-      return removePhoto(editing, rm.dataset.phrm);
+      if (!rm.classList.contains('sure')) {
+        document.querySelectorAll('.rm.sure').forEach(function (x) {
+          x.classList.remove('sure');
+          x.textContent = '×';
+        });
+        rm.classList.add('sure');
+        rm.textContent = 'Delete?';
+        return;
+      }
+      var bk = rm.dataset.back;
+      return removePhoto(bk === 'room' ? cur : editing, rm.dataset.phrm, bk);
     }
     var ph = e.target.closest('[data-ph]');
     if (ph) return openPhoto(cur, ph.dataset.ph);
@@ -3722,131 +3856,50 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   var okCode = function okCode(c) {
     return c && c.length >= 5 && c.length <= 40 && !/^\d{8,14}$/.test(c);
   };
-  $('p-file').onchange = /*#__PURE__*/function () {
-    var _ref12 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19(e) {
-      var f, id, ptv, kind, rd, res, code, t, fd, cur0, _t39, _t40;
-      return _regenerator().w(function (_context21) {
-        while (1) switch (_context21.p = _context21.n) {
-          case 0:
-            f = e.target.files[0];
-            e.target.value = '';
-            id = photoRoom, ptv = photoTv, kind = photoKind;
-            if (!(!f || !id || !assets || !db)) {
-              _context21.n = 1;
-              break;
-            }
-            return _context21.a(2);
-          case 1:
-            flash('Saving photo…');
-            rd = (kind === 'label' || kind === 'dec') && ptv ? decode(f).catch(function () {
-              return null;
-            }) : null;
-            _context21.p = 2;
-            _context21.n = 3;
-            return upOne(f, id, ptv, kind);
-          case 3:
-            res = _context21.v;
-            render();
-            saved(res, 'Photo saved');
-            _t39 = rd;
-            if (!_t39) {
-              _context21.n = 5;
-              break;
-            }
-            _context21.n = 4;
-            return rd;
-          case 4:
-            _t39 = _context21.v;
-          case 5:
-            code = _t39;
-            t = ptv && T.find(function (x) {
-              return x.id === ptv;
-            });
-            if (!(t && okCode(code))) {
-              _context21.n = 8;
-              break;
-            }
-            fd = kind === 'label' ? 'ser' : 'dec';
-            cur0 = fd === 'ser' ? t.ser : t.dec;
-            if (cur0) {
-              _context21.n = 7;
-              break;
-            }
-            _context21.n = 6;
-            return setTV(t.id, fd, code);
-          case 6:
-            flash((fd === 'ser' ? 'TV' : 'Decoder') + ' serial filled from photo: ' + code);
-            _context21.n = 8;
-            break;
-          case 7:
-            if (norm(cur0) !== norm(code)) flash('Photo reads ' + code + '. Check the serial.', 1);
-          case 8:
-            _context21.n = 10;
-            break;
-          case 9:
-            _context21.p = 9;
-            _t40 = _context21.v;
-            flash('Photo not saved. ' + (_t40 && _t40.message || ''), 1);
-          case 10:
-            return _context21.a(2);
-        }
-      }, _callee19, null, [[2, 9]]);
-    }));
-    return function (_x33) {
-      return _ref12.apply(this, arguments);
+  $('p-file').onchange = function (e) {
+    var f = e.target.files[0];
+    e.target.value = '';
+    putPhoto(f, photoRoom, photoTv, photoKind);
+  };
+  $('g-file').onchange = function (e) {
+    var fs = [].slice.call(e.target.files || []);
+    e.target.value = '';
+    putShots(fs, photoRoom);
+  };
+  (function () {
+    var tgt = function tgt(e) {
+      return e.target && e.target.closest && e.target.closest('[data-addph],[data-gen]');
     };
-  }();
-  $('g-file').onchange = /*#__PURE__*/function () {
-    var _ref13 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(e) {
-      var fs, id, q, ok, i, res, _t41;
-      return _regenerator().w(function (_context22) {
-        while (1) switch (_context22.p = _context22.n) {
-          case 0:
-            fs = [].slice.call(e.target.files || []);
-            e.target.value = '';
-            id = photoRoom;
-            if (!(!fs.length || !id || !assets || !db)) {
-              _context22.n = 1;
-              break;
-            }
-            return _context22.a(2);
-          case 1:
-            q = 0, ok = 0;
-            i = 0;
-          case 2:
-            if (!(i < fs.length)) {
-              _context22.n = 7;
-              break;
-            }
-            flash("Saving shot ".concat(i + 1, " of ").concat(fs.length, "\u2026"));
-            _context22.p = 3;
-            _context22.n = 4;
-            return upOne(fs[i], id, '', '');
-          case 4:
-            res = _context22.v;
-            ok++;
-            if (res.queued) q++;
-            render();
-            _context22.n = 6;
-            break;
-          case 5:
-            _context22.p = 5;
-            _t41 = _context22.v;
-          case 6:
-            i++;
-            _context22.n = 2;
-            break;
-          case 7:
-            flash(ok < fs.length ? "".concat(fs.length - ok, " shot").concat(fs.length - ok > 1 ? 's' : '', " not saved") : q ? QM : ok > 1 ? ok + ' shots saved' : 'Shot saved', ok < fs.length);
-          case 8:
-            return _context22.a(2);
-        }
-      }, _callee20, null, [[3, 5]]);
-    }));
-    return function (_x34) {
-      return _ref13.apply(this, arguments);
+    var imgs = function imgs(e) {
+      return [].slice.call(e.dataTransfer && e.dataTransfer.files || []).filter(function (f) {
+        return /^image\//.test(f.type);
+      });
     };
-  }();
+    document.addEventListener('dragover', function (e) {
+      var t = tgt(e);
+      document.querySelectorAll('.drop').forEach(function (x) {
+        if (x !== t) x.classList.remove('drop');
+      });
+      if (t) {
+        e.preventDefault();
+        t.classList.add('drop');
+      } else if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault();
+    });
+    document.addEventListener('dragleave', function (e) {
+      var t = tgt(e);
+      if (t) t.classList.remove('drop');
+    });
+    document.addEventListener('drop', function (e) {
+      var t = tgt(e);
+      if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault();
+      if (!t) return;
+      t.classList.remove('drop');
+      var fs = imgs(e);
+      if (!fs.length) return flash('Drop a photo file', 1);
+      if (t.dataset.gen) return putShots(fs, t.dataset.gen);
+      putPhoto(fs[0], t.dataset.addph, t.dataset.phtv || '', t.dataset.kind || '');
+    });
+  })();
   $('fab').onclick = function () {
     return openScan({
       room: cur || ''
