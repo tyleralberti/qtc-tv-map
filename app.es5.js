@@ -1478,7 +1478,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return k in a;
     });
     if (!l.length) return '';
-    return "<section class=\"sec\"><h4>Accessories <span class=\"hs\">from Sheet</span></h4><div class=\"sb accs\">".concat(l.map(function (_ref7) {
+    return "<section class=\"sec\"><h4>Accessories <span class=\"h4s\">from Sheet</span></h4><div class=\"sb accs\">".concat(l.map(function (_ref7) {
       var _ref8 = _slicedToArray(_ref7, 2),
         k = _ref8[0],
         n = _ref8[1];
@@ -4549,7 +4549,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (v && $('v-' + v)) setView(v);
   } catch (e) {}
   drawYears();
-  var APPV = '31';
+  var APPV = '32';
   var vChk = 0;
   verCheck();
   document.addEventListener('visibilitychange', function () {
