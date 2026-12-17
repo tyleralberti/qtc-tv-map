@@ -994,7 +994,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         return ['dup', 'notv', 'box', 'twin'].includes(f);
       });
     });
-    var st = r.perm || r.ready || need + dn > 0 && ok >= need && dok >= dn ? 'g' : !need && !tv.length && !dn ? 'none' : dl + ddl > 0 ? 'o' : 'r';
+    var real = tv.filter(function (t) {
+      return !t.flags.includes('notv');
+    });
+    var st = r.perm || need + dn > 0 && real.length >= need && ok >= need && dok >= dn && real.length > 0 && real.every(tvDone) ? 'g' : !need && !tv.length && !dn ? 'none' : dl + ddl > 0 ? 'o' : 'r';
     return {
       tv: tv,
       dc: dc,
@@ -1108,6 +1111,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     drawLeft();
     drawStock();
     drawLog();
+    syncReady();
     if (cur && !editing) {
       if (typing()) pend = true;else {
         pend = false;
@@ -1259,7 +1263,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var r = R[b.id] || b;
     var s = roomStat(r);
     var p = r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill ".concat(s.st === 'g' ? 'ok' : s.st === 'o' ? 'warn' : 'bad', "\">").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : "<span class=\"pill\">".concat(s.tv.length, "</span>");
-    return "<button class=\"row\" data-r=\"".concat(esc(r.id), "\"><span class=\"dot ").concat(s.st, "\" title=\"").concat(ST[s.st], "\"></span><span class=\"nm\">").concat(esc(r.name)).concat(s.iss ? ' !' : '').concat(s.cm ? " <i class=\"cmd\" aria-label=\"".concat(s.cm, " open comments\"></i>") : '', "<span class=\"sub\">").concat(esc(needTxt(r) || 'No TVs needed'), "</span></span>").concat(p, "</button>");
+    return "<button class=\"row\" data-r=\"".concat(esc(r.id), "\"><span class=\"dot ").concat(s.st, "\" title=\"").concat(ST[s.st], "\"></span><span class=\"nm\">").concat(esc(r.name)).concat(s.iss ? ' !' : '').concat(s.cm ? " <i class=\"cmd\" aria-label=\"".concat(s.cm, " open comments\"></i>") : '', "<span class=\"sub\">").concat(esc(needTxt(r) || 'No TVs needed'), "</span></span>").concat(p).concat(s.st === 'g' && !r.perm ? '<span class="tvok" title="Complete" aria-label="Complete">&#10003;</span>' : '', "</button>");
   };
   var tvSum = function tvSum(t, room) {
     if (tvIsOpen(t, room)) return tvHtml(t, true);
@@ -1537,7 +1541,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return r.need[z];
     }).map(function (z) {
       return "<span class=\"pill\">".concat(z, "\" x").concat(r.need[z], "</span>");
-    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n ").concat(r.perm ? '' : "<label class=\"ck2 rc".concat(r.ready ? ' on' : '', "\"><input type=\"checkbox\" data-rdone=\"").concat(esc(id), "\" ").concat(r.ready ? 'checked' : '', "> Complete</label>"), "\n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button></div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(_toConsumableArray(s.tv).sort(function (a, b) {
+    }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '', "</div>\n <div class=\"chips\"><span class=\"pill\">Decoders ").concat(s.dn, "</span>").concat(s.dn ? "<span class=\"pill\">Delivered ".concat(s.ddl, "/").concat(s.dn, "</span><span class=\"pill ").concat(s.dok >= s.dn ? 'ok' : '', "\">Installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare ".concat(d.spare, "</span>") : '', "</div>\n ").concat(s.cm ? "<div class=\"note\"><i class=\"cmd\"></i> ".concat(s.cm, " open comment").concat(s.cm > 1 ? 's' : '', "</div>") : '', "\n \n <div class=\"ir\"><button class=\"btn\" style=\"flex:1\" data-edit=\"").concat(esc(id), "\">Edit room</button></div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(_toConsumableArray(s.tv).sort(function (a, b) {
       return (a.no || 99) - (b.no || 99);
     }).map(function (t) {
       return tvSum(t, id);
@@ -1556,6 +1560,33 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return cms[k].room === id && !cms[k].tv && !cms[k].done;
     });
     return l.length ? cmHtml(id).replace(/<div class="cm done">[\s\S]*?<\/div><\/div>/g, '') : '';
+  }; // Room Complete is automatic: saved for the sheet's Complete column whenever it changes.
+  var syncReady = function syncReady() {
+    if (!db || !dbOk || !gotT || !gotR || qn) return;
+    D.rooms.forEach(function (b) {
+      var r = R[b.id];
+      if (!r || r.perm || rdyBusy[r.id]) return;
+      var done = roomStat(r).st === 'g';
+      if (!!r.ready === done) return;
+      if (!ov[r.id] && !done) return;
+      rdyBusy[r.id] = 1;
+      var rd = {
+        need: r.need,
+        dec: r.dec,
+        note: r.note || '',
+        ready: done,
+        photos: r.photos || [],
+        at: new Date().toISOString(),
+        by: me || 'App'
+      };
+      ov[r.id] = rd;
+      mark('rooms', r.id, rd);
+      db.doc(P('rooms') + '/' + r.id).set(rd).catch(function () {}).then(function () {
+        setTimeout(function () {
+          delete rdyBusy[r.id];
+        }, 30000);
+      });
+    });
   };
   var setRoom = /*#__PURE__*/function () {
     var _setRoom = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1(id, patch, what, from, to) {
@@ -1915,7 +1946,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     D.rooms.map(function (b) {
       return R[b.id];
     }).filter(function (r) {
-      return r && !r.perm && !r.ready && r.area !== SKIP;
+      return r && !r.perm && r.area !== SKIP;
     }).forEach(function (r) {
       var s = roomStat(r);
       roomTvs(r).forEach(function (t, i) {
@@ -2378,7 +2409,6 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               if ((+(r.dec || {})[k] || 0) !== dec[k]) ch.push([l, +(r.dec || {})[k] || 0, dec[k]]);
             });
             if ((r.note || '') !== note) ch.push(["Room Notes", r.note || '', note]);
-            if (r.ready !== ready) ch.push(['Complete', r.ready ? 'Yes' : 'No', ready ? 'Yes' : 'No']);
             if (ch.length) {
               _context19.n = 2;
               break;
@@ -3041,6 +3071,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         o[d.id] = d.data();
       });
       tst = keep('tvs', o);
+      gotT = true;
       render();
     }, fail));
     subs.push(db.collection(P('rooms')).onSnapshot(function (s) {
@@ -3049,6 +3080,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         o[d.id] = d.data();
       });
       ov = keep('rooms', o);
+      gotR = true;
       render();
     }, fail));
     subs.push(db.collection(P('photos')).onSnapshot(function (s) {
@@ -3206,6 +3238,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     photos: {},
     stock: {}
   };
+  var gotT = false,
+    gotR = false,
+    rdyBusy = {};
   var D = {
       rooms: [],
       tvs: []
