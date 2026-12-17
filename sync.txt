@@ -1,7 +1,7 @@
 // QTC TV App sync. Two way sync between the TV app and this sheet.
 // Touches the TV size tabs (TV serial, TV Delivered, TV Installed, Decoder S/N, Decoder Delivered,
 // Decoder Installed, Decoder HDMI Installed, Comments) and on the TV Install tab only:
-// the TV Delivered, TV Installed and Decoders Delivered counts, Room Complete and Notes.
+// one Complete tick per room and Room Notes.
 // The first run copies TV Install to a tab called TV Install backup before changing it.
 var SB_URL = 'https://nikgpmahjqcfozseovjr.supabase.co';
 var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pa2dwbWFoanFjZm96c2VvdmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NTIyMzAsImV4cCI6MjExMzAyODIzMH0._LlrG6SVOMAmqms91lb1qbJVqS9MvL_Q_6mSqed_43E';
@@ -236,7 +236,7 @@ function fcols_(sh) {
     else if (a === 'complete' || a.indexOf('room complete') === 0) c.done = n;
     else if (a === 'installed' && !c.din) c.din = n;
     else if (a === 'to install') c.dtodo = n;
-    if (b === 'notes' && !c.note) c.note = n;
+    if ((b === 'notes' || b === 'room notes' || a === 'room notes') && !c.note) c.note = n;
     if (b === 'location') c.name = n;
   }
   if (!c.name) c.name = 2;
@@ -325,9 +325,10 @@ function front_(ss, base, seen) {
     var d = rdocs[m.id]; if (!d) return;
     var key = 'R:' + m.id, mark = (d.at || '') + '|' + (d.by || '');
     if (seen[key] === mark) return;
+    var first = !(key in seen);
     seen[key] = mark;
     if (d.by === 'Sheet') return;
-    if (c.note && txt_(m.v[c.note - 1]) !== txt_(d.note)) { sh.getRange(m.row, c.note).setValue(d.note || ''); m.v[c.note - 1] = d.note || ''; n++; }
+    if (c.note && txt_(m.v[c.note - 1]) !== txt_(d.note) && !(first && !txt_(d.note))) { sh.getRange(m.row, c.note).setValue(d.note || ''); m.v[c.note - 1] = d.note || ''; n++; }
     if (c.done && cb_(m.v[c.done - 1]) !== !!d.ready) { sh.getRange(m.row, c.done).setValue(!!d.ready); m.v[c.done - 1] = !!d.ready; n++; }
   });
   // Sheet wins: any room where the app still differs gets the sheet's values.

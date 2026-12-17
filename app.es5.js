@@ -1543,7 +1543,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return tvSum(t, id);
     }).join('') || '<p class="small">No TVs logged for this room</p>', "\n <h2>General shots ").concat(photosOf(id).filter(function (p) {
       return !p.tv;
-    }).length, "</h2>").concat(photoHtml(r, !!assets, null, 'room')).concat(assets ? "<button class=\"btn\" style=\"width:100%\" data-gen=\"".concat(esc(id), "\">Add shots</button>") : '', "\n <h2>Notes</h2>").concat(roomNotes(r)).concat(legacyCm(id), "\n <div class=\"cmw\"><textarea class=\"in cmtx\" id=\"rn-txt\" rows=\"2\" placeholder=\"Add a note\"></textarea><button class=\"btn\" data-rnadd=\"").concat(esc(id), "\">Post</button></div>"), quiet);
+    }).length, "</h2>").concat(photoHtml(r, !!assets, null, 'room')).concat(assets ? "<button class=\"btn\" style=\"width:100%\" data-gen=\"".concat(esc(id), "\">Add shots</button>") : '', "\n <h2>Room Notes</h2>").concat(roomNotes(r)).concat(legacyCm(id), "\n <div class=\"cmw\"><textarea class=\"in cmtx\" id=\"rn-txt\" rows=\"2\" placeholder=\"Add a room note\"></textarea><button class=\"btn\" data-rnadd=\"").concat(esc(id), "\">Post</button></div>"), quiet);
   };
   var roomNotes = function roomNotes(r) {
     var L = noteLines(r);
@@ -1624,7 +1624,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         k = _ref0[0],
         l = _ref0[1];
       return "<div><label for=\"e-d".concat(k, "\">").concat(l, "</label><input class=\"in\" data-ef id=\"e-d").concat(k, "\" type=\"number\" inputmode=\"numeric\" min=\"0\" value=\"").concat(+d[k] || 0, "\"></div>");
-    }).join(''), "</div>\n <label for=\"e-note\">Notes</label><textarea class=\"in\" data-ef id=\"e-note\">").concat(esc(r.note || ''), "</textarea>\n \n ").concat(photosOf(id).length ? '<label>Photos</label>' : '').concat(photoHtml(r, true, 'ALL'), "\n <div class=\"msg\" id=\"e-msg\">Changes save on their own</div>\n <button class=\"btn pri\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Done</button>"));
+    }).join(''), "</div>\n <label for=\"e-note\">Room Notes</label><textarea class=\"in\" data-ef id=\"e-note\">").concat(esc(r.note || ''), "</textarea>\n \n ").concat(photosOf(id).length ? '<label>Photos</label>' : '').concat(photoHtml(r, true, 'ALL'), "\n <div class=\"msg\" id=\"e-msg\">Changes save on their own</div>\n <button class=\"btn pri\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Done</button>"));
   };
   var openArea = function openArea(a) {
     cur = null;
@@ -2377,7 +2377,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                 l = _ref11[1];
               if ((+(r.dec || {})[k] || 0) !== dec[k]) ch.push([l, +(r.dec || {})[k] || 0, dec[k]]);
             });
-            if ((r.note || '') !== note) ch.push(['Notes', r.note || '', note]);
+            if ((r.note || '') !== note) ch.push(["Room Notes", r.note || '', note]);
             if (r.ready !== ready) ch.push(['Complete', r.ready ? 'Yes' : 'No', ready ? 'Yes' : 'No']);
             if (ch.length) {
               _context19.n = 2;
