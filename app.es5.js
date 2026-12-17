@@ -1565,7 +1565,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (!db || !dbOk || !gotT || !gotR || qn) return;
     D.rooms.forEach(function (b) {
       var r = R[b.id];
-      if (!r || r.perm || rdyBusy[r.id]) return;
+      if (!r || rdyBusy[r.id]) return;
       var done = roomStat(r).st === 'g';
       if (!!r.ready === done) return;
       if (!ov[r.id] && !done) return;
