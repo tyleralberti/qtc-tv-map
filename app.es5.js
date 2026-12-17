@@ -1510,7 +1510,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   };
   var tvCm = function tvCm(t) {
     return cmLines(t).map(function (x, i) {
-      return isIss(x) ? "<div class=\"cm iss\"><div><span class=\"itag\">Issue</span> ".concat(esc(issTx(x)), "</div><button class=\"btn sm\" data-tvdone=\"").concat(esc(t.id), "\" data-i=\"").concat(i, "\">Resolved</button></div>") : "<div class=\"cm gen\"><div><i class=\"cmd\"></i> ".concat(esc(x), "</div><button class=\"btn sm\" data-tvdone=\"").concat(esc(t.id), "\" data-i=\"").concat(i, "\">Done</button></div>");
+      return isIss(x) ? "<div class=\"cm iss\"><div><span class=\"itag\">Issue</span> ".concat(esc(issTx(x)), "</div><button class=\"btn sm\" data-tvdone=\"").concat(esc(t.id), "\" data-i=\"").concat(i, "\">Resolved</button></div>") : "<div class=\"cm gen\"><div><i class=\"cmd\"></i> ".concat(esc(x), "</div><button class=\"btn sm\" data-tvdone=\"").concat(esc(t.id), "\" data-i=\"").concat(i, "\">Clear</button></div>");
     }).join('') + "<div class=\"ctype\" role=\"radiogroup\" aria-label=\"Comment type\"><button class=\"ct on\" data-ct=\"gen\" role=\"radio\" aria-checked=\"true\">General</button><button class=\"ct\" data-ct=\"iss\" role=\"radio\" aria-checked=\"false\">Issue</button></div><div class=\"cmw\"><textarea class=\"in cmtx\" rows=\"1\" placeholder=\"Comment on this TV\"></textarea><button class=\"btn sm\" data-tvadd=\"".concat(esc(t.id), "\">Post</button></div>");
   };
   var cmHtml = function cmHtml(id, tv) {
@@ -1591,7 +1591,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   var roomNotes = function roomNotes(r) {
     var L = noteLines(r);
     return L.map(function (x, i) {
-      return "<div class=\"cm\"><div>".concat(appLine(x) ? '<i class="cmd"></i> ' : '').concat(esc(x), "</div><button class=\"btn sm\" data-rndone=\"").concat(esc(r.id), "\" data-i=\"").concat(i, "\">Done</button></div>");
+      return "<div class=\"cm\"><div>".concat(appLine(x) ? '<i class="cmd"></i> ' : '').concat(esc(x), "</div><button class=\"btn sm\" data-rndone=\"").concat(esc(r.id), "\" data-i=\"").concat(i, "\">Clear</button></div>");
     }).join('') || '<p class="small">No notes</p>';
   };
   var legacyCm = function legacyCm(id) {
@@ -1694,7 +1694,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         k = _ref0[0],
         l = _ref0[1];
       return "<div><label for=\"e-d".concat(k, "\">").concat(l, "</label><input class=\"in\" data-ef id=\"e-d").concat(k, "\" type=\"number\" inputmode=\"numeric\" min=\"0\" value=\"").concat(+d[k] || 0, "\"></div>");
-    }).join(''), "</div>\n <label for=\"e-note\">Room Notes</label><textarea class=\"in\" data-ef id=\"e-note\">").concat(esc(r.note || ''), "</textarea>\n \n ").concat(photosOf(id).length ? '<label>Photos</label>' : '').concat(photoHtml(r, true, 'ALL'), "\n <div class=\"msg\" id=\"e-msg\">Changes save on their own</div>\n <button class=\"btn pri\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Done</button>"));
+    }).join(''), "</div>\n \n ").concat(photosOf(id).length ? '<label>Photos</label>' : '').concat(photoHtml(r, true, 'ALL'), "\n <div class=\"msg\" id=\"e-msg\">Changes save on their own</div>\n <button class=\"btn pri\" style=\"width:100%;margin-top:10px\" data-r=\"").concat(esc(id), "\">Done</button>"));
   };
   var openArea = function openArea(a) {
     cur = null;
@@ -2605,7 +2605,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               todo: +$('e-dtodo').value || 0,
               spare: +$('e-dspare').value || 0
             };
-            note = $('e-note').value.trim();
+            note = r.note || '';
             ready = !!r.ready;
             ch = [];
             SZ.forEach(function (z) {
@@ -2617,7 +2617,6 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                 l = _ref11[1];
               if ((+(r.dec || {})[k] || 0) !== dec[k]) ch.push([l, +(r.dec || {})[k] || 0, dec[k]]);
             });
-            if ((r.note || '') !== note) ch.push(["Room Notes", r.note || '', note]);
             if (ch.length) {
               _context20.n = 2;
               break;
@@ -4029,6 +4028,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         note: noteLines(_r).concat(line).join('\n')
       }, 'Note added', '', _v.slice(0, 120));
     }
+    var cf = e.target.closest('[data-rndone],[data-tvdone]');
+    if (cf && !cf.classList.contains('sure')) {
+      document.querySelectorAll('.cm .sure').forEach(function (x) {
+        x.classList.remove('sure');
+        x.textContent = x.dataset.lb;
+      });
+      cf.dataset.lb = cf.textContent;
+      cf.classList.add('sure');
+      cf.textContent = cf.dataset.lb === 'Resolved' ? 'Resolve?' : 'Clear?';
+      return;
+    }
     var rd = e.target.closest('[data-rndone]');
     if (rd) {
       var _r2 = R[rd.dataset.rndone];
@@ -4486,7 +4496,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (v && $('v-' + v)) setView(v);
   } catch (e) {}
   drawYears();
-  var APPV = '27';
+  var APPV = '28';
   var vChk = 0;
   verCheck();
   document.addEventListener('visibilitychange', function () {
