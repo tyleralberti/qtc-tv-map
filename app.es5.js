@@ -969,6 +969,19 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         t.no = i + 1;
       });
     });
+    var bys = {};
+    out.forEach(function (t) {
+      t.flags = t.flags.filter(function (f) {
+        return f !== 'dup';
+      });
+      var k = nser(t.ser || t.serial);
+      if (k) (bys[k] = bys[k] || []).push(t);
+    });
+    Object.values(bys).forEach(function (a) {
+      if (a.length > 1) a.forEach(function (t) {
+        return t.flags.push('dup');
+      });
+    });
     return out;
   };
   var roomStat = function roomStat(r) {
@@ -976,11 +989,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         return t.room === r.id;
       }),
       dc = [];
-    var need = sum(r.need),
+    var real = tv.filter(function (t) {
+      return !t.flags.includes('notv');
+    });
+    var need = Math.max(sum(r.need), real.length),
       d = r.dec || {},
       dn = Math.max((+d.in || 0) + (+d.todo || 0), tv.filter(function (t) {
         return t.dec;
-      }).length);
+      }).length, real.length);
     var ok = tv.filter(function (t) {
         return t.inst;
       }).length,
@@ -998,9 +1014,6 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         return ['dup', 'notv', 'box', 'twin'].includes(f);
       }) || issuesOf(t).length;
     }) || noteLines(r).some(isIss);
-    var real = tv.filter(function (t) {
-      return !t.flags.includes('notv');
-    });
     var st = r.perm || need + dn > 0 && real.length >= need && ok >= need && dok >= dn && real.length > 0 && real.every(tvDone) ? 'g' : !need && !tv.length && !dn ? 'none' : dl + ddl > 0 ? 'o' : 'r';
     return {
       tv: tv,
@@ -1082,6 +1095,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         return s.st === k;
       }).length;
     };
+    var nDup = D.rooms.filter(function (r) {
+        return hasDup(R[r.id]);
+      }).length,
+      nIss = rs.filter(function (s) {
+        return s.iss;
+      }).length;
+    if (SF === 'dup' && !nDup || SF === 'iss' && !nIss) SF = '';
     var need = rs.reduce(function (a, s) {
         return a + s.need;
       }, 0),
@@ -1110,7 +1130,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var sb = function sb(k, h) {
       return "<button type=\"button\" class=\"sf".concat(SF === k ? ' on' : '', "\" data-sf=\"").concat(k, "\" aria-pressed=\"").concat(SF === k, "\">").concat(h, "</button>");
     };
-    $('stats').innerHTML = sb('del', "<b>".concat(dl, "/").concat(need, "</b> TVs delivered")) + sb('inst', "<b>".concat(inn, "/").concat(need, "</b> TVs installed")) + sb('dec', "<b>".concat(dok, "/").concat(dn, "</b> decoders installed")) + sb('g', "<b>".concat(c('g'), "</b> complete")) + sb('o', "<b>".concat(c('o'), "</b> part")) + sb('r', "<b>".concat(c('r'), "</b> empty")) + (SF ? '<button type="button" class="sf clr" data-sf="">Clear filter</button>' : '') + (qn ? "<span class=\"qn\">".concat(qn, " waiting for signal</span>") : '') + (dbOk || qn ? '' : '<span class="small" style="color:#fff;opacity:.8">' + (navigator.onLine === false ? 'No signal. Changes wait on this phone' : 'Saving off') + '</span>');
+    $('stats').innerHTML = sb('del', "<b>".concat(dl, "/").concat(need, "</b> TVs delivered")) + sb('inst', "<b>".concat(inn, "/").concat(need, "</b> TVs installed")) + sb('dec', "<b>".concat(dok, "/").concat(dn, "</b> decoders installed")) + sb('g', "<b>".concat(c('g'), "</b> complete")) + sb('o', "<b>".concat(c('o'), "</b> part")) + sb('r', "<b>".concat(c('r'), "</b> empty")) + (nDup ? sb('dup', "<b>".concat(nDup, "</b> duplicates")) : '') + (nIss ? sb('iss', "<b>".concat(nIss, "</b> issues")) : '') + (SF ? '<button type="button" class="sf clr" data-sf="">Clear filter</button>' : '') + (qn ? "<span class=\"qn\">".concat(qn, " waiting for signal</span>") : '') + (dbOk || qn ? '' : '<span class="small" style="color:#fff;opacity:.8">' + (navigator.onLine === false ? 'No signal. Changes wait on this phone' : 'Saving off') + '</span>');
     drawMap('m-l1', HL1);
     drawMap('m-site', HSITE);
     mapFind(false);
@@ -1132,6 +1152,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     m.querySelectorAll('.hs').forEach(function (e) {
       return e.remove();
     });
+    m.classList.toggle('f', !!SF);
     hs.forEach(function (h) {
       var b = document.createElement('button');
       b.className = 'hs';
@@ -1180,6 +1201,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           return openPlain(h.n);
         };
       }
+      if (SF && (h.a ? D.rooms.some(function (r) {
+        return r.area === h.a && sfOk(R[r.id]);
+      }) : h.r && sfOk(R[h.r]))) b.classList.add('fhit');
       b.dataset.r = h.r || '';
       b.dataset.a = h.a || '';
       b.innerHTML = "<span>".concat(esc(lab), "</span>") + (cm ? '<i class="bell" aria-label="Open comment"></i>' : '');
@@ -1278,7 +1302,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (tvIsOpen(t, room)) return tvHtml(t, true);
     var d = tvDone(t);
     var tw = t.flags.includes('twin') || t.flags.includes('dup');
-    return "<div class=\"tvc\"><button class=\"row tvsum\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"false\"><span class=\"arr\">\u25B8</span><span class=\"pill\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(tvName(t) ? "<span class=\"pill\">".concat(esc(tvName(t)), "</span>") : '', "<span class=\"nm ser\">").concat(esc(t.ser || t.serial || 'No serial'), "</span>").concat(tw ? '<span class="pill bad">Duplicate</span>' : '').concat(prog(t), "</button></div>");
+    return "<div class=\"tvc\"><button class=\"row tvsum\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"false\"><span class=\"arr\">\u25B8</span><span class=\"pill\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(tvName(t) ? "<span class=\"pill\">".concat(esc(tvName(t)), "</span>") : '', "<span class=\"nm ser\">").concat(esc(t.ser || t.serial || 'No serial'), "</span>").concat(tw ? "<span class=\"pill bad\" data-dup=\"".concat(esc(t.id), "\" role=\"button\" aria-label=\"Show the other TV with this serial\">Duplicate \u203A</span>") : '').concat(prog(t), "</button></div>");
   };
   var listed = function listed() {
     return T.filter(function (t) {
@@ -1482,7 +1506,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var fl = t.flags.filter(function (f) {
       return !(f === 'twin' && t.flags.includes('dup'));
     }).map(function (f) {
-      return !FL[f] ? '' : f === 'dup' ? "<button class=\"flag bad\" data-dup=\"".concat(esc(t.id), "\">").concat(FL[f][0], " \u203A</button>") : "<span class=\"flag ".concat(FL[f][1], "\">").concat(FL[f][0], "</span>");
+      return !FL[f] ? '' : f === 'dup' || f === 'twin' ? "<button class=\"flag bad\" data-dup=\"".concat(esc(t.id), "\">").concat(FL[f][0], " \u203A</button>") : "<span class=\"flag ".concat(FL[f][1], "\">").concat(FL[f][0], "</span>");
     }).join(' ');
     return "<div class=\"tv\"><div class=\"top\">".concat(arrow ? "<button class=\"arr ab\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"true\" aria-label=\"Close this TV\">\u25BE</button>") : '', "<span class=\"sz\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(tvName(t) ? "<span class=\"pill\">".concat(esc(tvName(t)), "</span>") : '').concat(t.spot && !doorOf(t) && !/^\d+$/.test(t.spot) ? "<span class=\"pill\">".concat(esc(t.spot), "</span>") : '').concat(fl).concat(prog(t), "</div>").concat(dupOpen === t.id ? dupHtml(t) : '', "\n <section class=\"sec\"><h4>TV</h4><div class=\"sb\">\n <input class=\"in sin\" data-ser=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.ser), "\" placeholder=\"Serial\" aria-label=\"TV serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'del', 'Delivered', 'TV Delivered')).concat(CK(t, 'inst', 'Installed', 'TV Installed'), "</div>\n ").concat(slots(t, ['inst', 'label'], true), "\n ").concat(t.box && t.box !== t.serial ? "<div class=\"kv\">Box ".concat(esc(t.box), "</div>") : '').concat(t.from && t.from !== t.room ? "<div class=\"kv\">Sheet: ".concat(esc((R[t.from] || {}).name || t.from), "</div>") : '', "\n </div></section>\n <section class=\"sec\"><h4>Decoder</h4><div class=\"sb\">\n <input class=\"in sin\" data-dec=\"").concat(esc(t.id), "\" value=\"").concat(esc(t.dec), "\" placeholder=\"S/N\" aria-label=\"Decoder serial\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n <div class=\"cks\">").concat(CK(t, 'ddel', 'Delivered', 'Decoder Delivered')).concat(CK(t, 'dinst', 'Installed', 'Decoder Installed'), "</div>\n ").concat(slots(t, ['dec'], false), "\n </div></section>\n ").concat(accHtml(t), "\n <section class=\"sec\"><h4>Comments</h4><div class=\"sb\">").concat(tvCm(t), "</div></section></div>");
   };
@@ -1508,13 +1532,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   };
   var dupHtml = function dupHtml(t) {
     var k = nser(t.ser || t.serial);
+    var sm = t.flags.includes('dup');
     var o = T.filter(function (x) {
-      return x.id !== t.id && k && (nser(x.ser || x.serial) === k || nser(x.serial) === k);
+      return x.id !== t.id && (sm ? k && nser(x.ser || x.serial) === k : x.room === t.room && x.spot === t.spot && x.flags.includes('twin'));
     });
-    return "<div class=\"dupw\"><div class=\"small\">Same serial ".concat(esc(t.ser || t.serial), " is also on:</div>").concat(o.map(function (x) {
+    return "<div class=\"dupw\"><div class=\"small\">".concat(sm ? 'Same serial ' + esc(t.ser || t.serial) + ' is also on:' : 'Same spot in the Sheet as:', "</div>").concat(o.map(function (x) {
       var rm = R[x.room];
-      return "<div class=\"dupr\"><span>".concat(esc(rm ? rm.name : 'No room')).concat(x.no ? ' · TV ' + x.no : '', " \xB7 ").concat(esc(TABN[x.size] || x.size + '"')).concat(x.row ? ' row ' + x.row : '', "</span>").concat(rm && x.room !== t.room ? "<button class=\"btn sm\" data-r=\"".concat(esc(x.room), "\">Open</button>") : '', "</div>");
-    }).join('') || '<div class="small">No other TV found now. It may be fixed.</div>', "</div>");
+      return "<div class=\"dupr\"><span>".concat(esc(rm ? rm.name : 'No room')).concat(tvName(x) ? ' · ' + esc(tvName(x)) : '', " \xB7 ").concat(esc(x.ser || x.serial || 'No serial'), "</span>").concat(x.room === t.room ? "<button class=\"btn sm\" data-dupgo=\"".concat(esc(x.id), "\">Go</button>") : rm ? "<button class=\"btn sm\" data-r=\"".concat(esc(x.room), "\">Open</button>") : '', "</div>");
+    }).join('') || '<div class="small">No other TV now. Fixed.</div>').concat(o.length ? "<div class=\"small\">".concat(sm ? 'Fix the wrong serial, typed or scanned. The tag clears once they differ.' : 'Check on site and fix the location in the Sheet.', "</div>") : '', "</div>");
   };
   var tileOf = function tileOf(p, lb) {
     return "<button class=\"tile on\" data-ph=\"".concat(esc(p.key), "\" aria-label=\"").concat(lb, " photo\"><img src=\"").concat(esc(purl(p)), "\" alt=\"\">").concat(lb ? "<span class=\"tl\">".concat(lb, "</span>") : '').concat(p.pending ? '<span class="tl wait">Waiting</span>' : assets ? "<span class=\"rm\" data-phrm=\"".concat(esc(p.key), "\" data-back=\"room\" role=\"button\" aria-label=\"Delete photo\">\xD7</span>") : '', "</button>");
@@ -1616,10 +1641,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var hl = [].concat(HL1, HSITE).filter(function (h) {
       return h.r === id && h.g;
     }).length;
-    show("<div class=\"sh\"><h3>".concat(esc(r.name), "</h3>").concat(X, "</div>\n <div class=\"meta\"><span><span class=\"dot ").concat(s.st, "\" style=\"display:inline-block;vertical-align:-1px\"></span> ").concat(ST[s.st], " \xB7 ").concat(esc(r.area)).concat(r.perm ? ' · Permanent install' : '').concat(hl ? ' · Plan match is a guess' : '', "</span><button class=\"btn sm\" data-edit=\"").concat(esc(id), "\">Edit room</button></div><div class=\"chips sum1\">").concat(SZ.filter(function (z) {
-      return r.need[z];
-    }).map(function (z) {
-      return "<span class=\"pill\">".concat(z, "\" x").concat(r.need[z], "</span>");
+    show("<div class=\"sh\"><h3>".concat(esc(r.name), "</h3>").concat(X, "</div>\n <div class=\"meta\"><span><span class=\"dot ").concat(s.st, "\" style=\"display:inline-block;vertical-align:-1px\"></span> ").concat(ST[s.st], " \xB7 ").concat(esc(r.area)).concat(r.perm ? ' · Permanent install' : '').concat(hl ? ' · Plan match is a guess' : '', "</span><button class=\"btn sm\" data-edit=\"").concat(esc(id), "\">Edit room</button></div><div class=\"chips sum1\">").concat(SZ.map(function (z) {
+      return [z, Math.max(+r.need[z] || 0, s.tv.filter(function (t) {
+        return +t.size === +z && !t.flags.includes('notv');
+      }).length)];
+    }).filter(function (a) {
+      return a[1];
+    }).map(function (a) {
+      return "<span class=\"pill\">".concat(a[0], "\" x").concat(a[1], "</span>");
     }).join('')).concat(r.perm ? '<span class="pill ok">Fixed</span>' : s.need ? "<span class=\"pill\">Delivered ".concat(Math.min(s.dl, s.need), "/").concat(s.need, "</span><span class=\"pill ").concat(s.st === 'g' ? 'ok' : '', "\">Installed ").concat(Math.min(s.ok, s.need), "/").concat(s.need, "</span>") : '').concat(s.dn ? "<span class=\"pill ".concat(s.dok >= s.dn ? 'ok' : '', "\">Decoders installed ").concat(s.dok, "/").concat(s.dn, "</span>") : '').concat(d.spare ? "<span class=\"pill\">Spare decoders ".concat(d.spare, "</span>") : '', "</div>\n <div class=\"msg\" id=\"r-msg\"></div>\n ").concat(s.tv.length ? '<h2>TVs</h2>' : '').concat(_toConsumableArray(s.tv).sort(function (a, b) {
       return (a.no || 99) - (b.no || 99);
     }).map(function (t) {
@@ -1765,7 +1794,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   };
   var setTV = /*#__PURE__*/function () {
     var _setTV = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10(key, f, v, el) {
-      var t, prev, st, pk, o, doc, nm, L, rs, _i, _Object$keys, k, _t17;
+      var t, prev, st, pk, o, doc, wasDup, nm, L, rs, t2, _i, _Object$keys, k, _t17;
       return _regenerator().w(function (_context11) {
         while (1) switch (_context11.p = _context11.n) {
           case 0:
@@ -1831,9 +1860,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               at: new Date().toISOString(),
               by: me
             });
+            wasDup = t.flags.includes('dup');
             tst[key] = doc;
             mark('tvs', key, doc);
-            if (f !== 'dec' && f !== 'ser') render();
+            if (f !== 'dec' && f !== 'ser') render();else if (f === 'ser') render();
             nm = "".concat(t.size ? t.size + '" ' : '').concat(doc.serial || 'TV');
             L = {
               del: 'TV Delivered',
@@ -1855,37 +1885,51 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           case 4:
             rs = _context11.v;
             saved(rs, 'Saved');
-            _i = 0, _Object$keys = Object.keys(L);
+            if (!(f === 'ser' && wasDup)) {
+              _context11.n = 5;
+              break;
+            }
+            t2 = T.find(function (x) {
+              return x.id === key;
+            });
+            if (!(t2 && !t2.flags.includes('dup'))) {
+              _context11.n = 5;
+              break;
+            }
+            _context11.n = 5;
+            return addLog(t.room, nm + ' Duplicate cleared', String(o.ser || ''), String(doc.ser || ''));
           case 5:
+            _i = 0, _Object$keys = Object.keys(L);
+          case 6:
             if (!(_i < _Object$keys.length)) {
-              _context11.n = 7;
+              _context11.n = 8;
               break;
             }
             k = _Object$keys[_i];
             if (!(k in doc && (typeof doc[k] === 'boolean' ? !!o[k] !== doc[k] : o[k] !== doc[k]))) {
-              _context11.n = 6;
+              _context11.n = 7;
               break;
             }
-            _context11.n = 6;
+            _context11.n = 7;
             return addLog(t.room, nm + ' ' + L[k], k === 'dec' || k === 'ser' || k === 'cmt' ? String(o[k]).slice(0, 120) : o[k] ? 'Yes' : 'No', k === 'dec' || k === 'ser' || k === 'cmt' ? String(doc[k]).slice(0, 120) : doc[k] ? 'Yes' : 'No');
-          case 6:
-            _i++;
-            _context11.n = 5;
-            break;
           case 7:
-            _context11.n = 9;
+            _i++;
+            _context11.n = 6;
             break;
           case 8:
-            _context11.p = 8;
+            _context11.n = 10;
+            break;
+          case 9:
+            _context11.p = 9;
             _t17 = _context11.v;
             delete LOC.tvs[key];
             if (prev) tst[key] = prev;else delete tst[key];
             render();
             flash('Not saved. Check signal and try again.', 1);
-          case 9:
+          case 10:
             return _context11.a(2);
         }
-      }, _callee10, null, [[3, 8]]);
+      }, _callee10, null, [[3, 9]]);
     }));
     function setTV(_x16, _x17, _x18, _x19) {
       return _setTV.apply(this, arguments);
@@ -2038,12 +2082,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return (a.no || 99) - (b.no || 99);
     });
   };
-  var leftItems = function leftItems() {
+  var leftItems = function leftItems(all) {
     var out = [];
     D.rooms.map(function (b) {
       return R[b.id];
     }).filter(function (r) {
-      return r && !r.perm && r.area !== SKIP;
+      return r && !r.perm && r.area !== SKIP && (all || sfOk(r));
     }).forEach(function (r) {
       var s = roomStat(r);
       roomTvs(r).forEach(function (t, i) {
@@ -2310,7 +2354,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             pdf.rect(0, 30, W, 1.2, 'F');
             _y = 42;
             line("Delivered ".concat(pc(dl + ddl), "%   Installed ").concat(pc(ok + dok), "%"), 12, 1, 1);
-            line("TVs delivered ".concat(dl, "/").concat(need, ", installed ").concat(ok, "/").concat(need, ". Decoders delivered ").concat(ddl, "/").concat(dn, ", installed ").concat(dok, "/").concat(dn, ". Ticks left ").concat(leftItems().reduce(function (a, x) {
+            line("TVs delivered ".concat(dl, "/").concat(need, ", installed ").concat(ok, "/").concat(need, ". Decoders delivered ").concat(ddl, "/").concat(dn, ", installed ").concat(dok, "/").concat(dn, ". Ticks left ").concat(leftItems(1).reduce(function (a, x) {
               return a + x.m.length;
             }, 0), "."), 10, 0, 4);
             order = rs.slice().sort(function (a, b) {
@@ -3877,9 +3921,17 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   };
   var T = [];
   var SF = '';
+  var hasDup = function hasDup(r) {
+    return T.some(function (t) {
+      return t.room === r.id && (t.flags.includes('dup') || t.flags.includes('twin'));
+    });
+  };
   var sfOk = function sfOk(r) {
     if (!SF) return true;
+    if (!r) return false;
+    if (SF === 'dup') return hasDup(r);
     var s = roomStat(r);
+    if (SF === 'iss') return s.iss;
     if (SF === 'del') return s.dl < s.need;
     if (SF === 'inst') return s.ok < s.need;
     if (SF === 'dec') return s.dok < s.dn;
@@ -4106,14 +4158,45 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       }
       return;
     }
-    var to = e.target.closest('[data-tvopen]');
-    if (to) {
-      tvToggle(to.dataset.tvopen);
-      return openRoom(cur, true);
+    var dg = e.target.closest('[data-dupgo]');
+    if (dg) {
+      var g = dg.dataset.dupgo;
+      tvc[g] = 1;
+      dupOpen = null;
+      try {
+        localStorage.setItem('qtc-tvc', JSON.stringify(tvc));
+      } catch (x) {}
+      openRoom(cur, true);
+      setTimeout(function () {
+        var f = document.querySelector('[data-ser="' + g + '"]');
+        if (f) {
+          f.scrollIntoView && f.scrollIntoView({
+            block: 'center'
+          });
+          f.focus();
+          f.select && f.select();
+        }
+      }, 60);
+      return;
     }
     var du = e.target.closest('[data-dup]');
     if (du) {
-      dupOpen = dupOpen === du.dataset.dup ? null : du.dataset.dup;
+      var k = du.dataset.dup;
+      var tt = T.find(function (x) {
+        return x.id === k;
+      });
+      if (tt && !tvIsOpen(tt, cur)) {
+        tvc[k] = 1;
+        try {
+          localStorage.setItem('qtc-tvc', JSON.stringify(tvc));
+        } catch (x) {}
+        dupOpen = k;
+      } else dupOpen = dupOpen === k ? null : k;
+      return openRoom(cur, true);
+    }
+    var to = e.target.closest('[data-tvopen]');
+    if (to) {
+      tvToggle(to.dataset.tvopen);
       return openRoom(cur, true);
     }
     var ra = e.target.closest('[data-rnadd]');
@@ -4178,7 +4261,6 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (sfb) {
       var k = sfb.dataset.sf;
       SF = SF === k || !k ? '' : k;
-      if (SF) setView('rooms');
       render();
       return;
     }
@@ -4600,7 +4682,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (v && $('v-' + v)) setView(v);
   } catch (e) {}
   drawYears();
-  var APPV = '34';
+  var APPV = '36';
   var vChk = 0;
   verCheck();
   document.addEventListener('visibilitychange', function () {
