@@ -1262,7 +1262,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (tvIsOpen(t, room)) return tvHtml(t, true);
     var d = tvDone(t);
     var tw = t.flags.includes('twin') || t.flags.includes('dup');
-    return "<div class=\"tvc\"><button class=\"row tvsum\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"false\"><span class=\"arr\">\u25B8</span><span class=\"pill\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(tvName(t) ? "<span class=\"pill\">".concat(esc(tvName(t)), "</span>") : '', "<span class=\"nm ser\">").concat(esc(t.ser || t.serial || 'No serial'), "</span>").concat(tw ? '<span class="pill bad">Duplicate</span>' : '', "</button><label class=\"tvck\"><input type=\"checkbox\" data-tk=\"").concat(esc(t.id), "\" data-f=\"all\"").concat(d ? ' checked' : '', "> Complete</label></div>");
+    return "<div class=\"tvc\"><button class=\"row tvsum\" data-tvopen=\"".concat(esc(t.id), "\" aria-expanded=\"false\"><span class=\"arr\">\u25B8</span><span class=\"pill\">").concat(t.size ? t.size + '"' : '?', "</span>").concat(tvName(t) ? "<span class=\"pill\">".concat(esc(tvName(t)), "</span>") : '', "<span class=\"nm ser\">").concat(esc(t.ser || t.serial || 'No serial'), "</span>").concat(tw ? '<span class="pill bad">Duplicate</span>' : '', "</button>").concat(d ? '<span class="tvok" title="Complete" aria-label="Complete">&#10003;</span>' : '', "</div>");
   };
   var listed = function listed() {
     return T.filter(function (t) {
