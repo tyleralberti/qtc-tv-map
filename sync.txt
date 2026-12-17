@@ -1,0 +1,167 @@
+// QTC TV App sync. Two way sync between the TV app and this sheet.
+// Touches only the six TV size tabs, and only these columns:
+// TV serial, TV Delivered, TV Installed, Decoder S/N, Decoder Delivered,
+// Decoder Installed, Decoder HDMI Installed (and HDMI Delivered if you add that column).
+var SB_URL = 'https://nikgpmahjqcfozseovjr.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pa2dwbWFoanFjZm96c2VvdmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NTIyMzAsImV4cCI6MjExMzAyODIzMH0._LlrG6SVOMAmqms91lb1qbJVqS9MvL_Q_6mSqed_43E';
+var SHEET_NAME = 'BI2027 - TV Installation';
+var COL = 'years/2027/tvs';
+var TABS = {24:'FFalcon TV 24"', 32:'TCL TV 32\u201d', 43:'TCL TV 43\u201d', 50:'TCL TV 50"', 55:'TCL TV 55\u201d', 75:'TCL TV 75\u201d'};
+var P = PropertiesService.getScriptProperties();
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('TV App')
+    .addItem('Connect', 'connect')
+    .addItem('Sync now', 'syncNow')
+    .addToUi();
+}
+
+function ss_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss || ss.getName().indexOf(SHEET_NAME) !== 0) throw new Error('This script only works in ' + SHEET_NAME);
+  return ss;
+}
+
+function connect() {
+  var ss = ss_(), ui = SpreadsheetApp.getUi();
+  var r = ui.prompt('TV App', 'Type the team passcode', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() != ui.Button.OK) return;
+  var pass = r.getResponseText().trim();
+  if (!rpc_('qtc_check', {p_pass: pass})) { ui.alert('That passcode did not work.'); return; }
+  P.setProperty('PASS', pass);
+  P.deleteProperty('SEEN');
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (['sheetEdit', 'syncNow'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sheetEdit').forSpreadsheet(ss).onEdit().create();
+  ScriptApp.newTrigger('syncNow').timeBased().everyMinutes(5).create();
+  var n = syncNow();
+  ui.alert('Connected. ' + n + ' TV rows updated from the app.');
+}
+
+// The app calls this link the moment someone ticks a box.
+function doPost(e) { syncNow(); return ContentService.createTextOutput('ok'); }
+function doGet(e) { return ContentService.createTextOutput('TV sync is on'); }
+
+function rpc_(fn, args) {
+  var r = UrlFetchApp.fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY},
+    payload: JSON.stringify(args)
+  });
+  if (r.getResponseCode() >= 300) throw new Error(fn + ' ' + r.getResponseCode() + ' ' + r.getContentText());
+  var t = r.getContentText();
+  return t ? JSON.parse(t) : null;
+}
+function pass_() { var p = P.getProperty('PASS'); if (!p) throw new Error('Use TV App, Connect first'); return p; }
+function norm_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+function base_() {
+  var c = CacheService.getScriptCache(), s = c.get('BASE');
+  if (s) return JSON.parse(s);
+  var d = rpc_('qtc_get', {p_pass: pass_(), p_path: 'base/data'}) || {};
+  var m = {};
+  (d.tvs || []).forEach(function (t) { m[t.id] = {id: t.id, size: t.size, row: t.row, serial: t.serial || '', room: t.room, dec: t.dec || '', s: t.s || {}}; });
+  try { c.put('BASE', JSON.stringify(m), 21600); } catch (e) {}
+  return m;
+}
+
+function cols_(sh) {
+  var h = sh.getRange(3, 1, 1, sh.getLastColumn()).getValues()[0], c = {};
+  h.forEach(function (v, i) {
+    var k = String(v || '').trim().toLowerCase(), n = i + 1;
+    if (!k) return;
+    if (k.indexOf('serial') >= 0 && k.indexOf('box') < 0 && k.indexOf('decoder') < 0 && !c.ser) c.ser = n;
+    else if (k.indexOf('tv delivered') === 0) c.del = n;
+    else if (k.indexOf('tv installed') === 0) c.inst = n;
+    else if (k.indexOf('decoder s/n') === 0) c.dec = n;
+    else if (k.indexOf('decoder delivered') === 0) c.ddel = n;
+    else if (k.indexOf('decoder installed') === 0) c.dinst = n;
+    else if (k.indexOf('decoder hdmi') === 0) c.hdmi = n;
+    else if (k.indexOf('hdmi delivered') === 0) c.hdel = n;
+  });
+  return c;
+}
+
+function findRow_(sh, c, b, doc) {
+  var last = sh.getLastRow(); if (last < 4 || !c.ser) return 0;
+  var vals = sh.getRange(4, c.ser, last - 3, 1).getValues().map(function (r) { return norm_(r[0]); });
+  var keys = [b && b.serial, doc.ser, doc.serial].map(norm_).filter(function (x) { return x; });
+  if (b && b.row >= 4) {
+    var at = vals[b.row - 4];
+    if (keys.indexOf(at) >= 0 || (!b.serial && !at)) return b.row;
+  }
+  for (var i = 0; i < keys.length; i++) { var j = vals.indexOf(keys[i]); if (j >= 0) return j + 4; }
+  return 0;
+}
+
+function syncNow() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return 0;
+  try {
+    var ss = ss_(), base = base_();
+    var rows = rpc_('qtc_list', {p_pass: pass_(), p_col: COL}) || [];
+    var seen = JSON.parse(P.getProperty('SEEN') || '{}'), n = 0, info = {};
+    rows.forEach(function (r) {
+      var id = r.path.split('/').pop(), d = r.data || {}, mark = (d.at || '') + '|' + (d.by || '');
+      if (seen[id] === mark) return;
+      if (d.by === 'Sheet') { seen[id] = mark; return; }
+      var b = base[id], size = Number(d.size || (b && b.size)), tab = TABS[size];
+      if (!tab) { seen[id] = mark; return; }
+      var sh = ss.getSheetByName(tab); if (!sh) return;
+      var c = info[tab] || (info[tab] = cols_(sh));
+      var row = findRow_(sh, c, b, d);
+      if (!row) { seen[id] = mark; return; }
+      var hdel = d.hdel || d.hdmi;
+      var want = {del: !!d.del, inst: !!d.inst, ddel: !!d.ddel, dinst: !!d.dinst};
+      if (c.hdel) { want.hdel = !!hdel; want.hdmi = !!d.hdmi; } else { want.hdmi = !!hdel; }
+      if ('dec' in d) want.dec = String(d.dec || '');
+      if ('ser' in d && d.ser) want.ser = String(d.ser);
+      Object.keys(want).forEach(function (k) {
+        if (!c[k]) return;
+        var cell = sh.getRange(row, c[k]), v = want[k], cur = cell.getValue();
+        if (typeof v === 'boolean') { if ((cur === true) !== v) { cell.setValue(v); n++; } }
+        else if (norm_(cur) !== norm_(v) || (String(cur).trim() === '' && v !== '')) {
+          cell.setValue(/^0\d/.test(v) ? "'" + v : v); n++;
+        }
+      });
+      seen[id] = mark;
+    });
+    P.setProperty('SEEN', JSON.stringify(seen));
+    return n;
+  } finally { lock.releaseLock(); }
+}
+
+// Runs when someone edits the sheet. Sends that row to the app.
+function sheetEdit(e) {
+  if (!e || !e.range) return;
+  var sh = e.range.getSheet(), name = sh.getName(), size = 0;
+  Object.keys(TABS).forEach(function (k) { if (TABS[k] === name) size = Number(k); });
+  if (!size || e.range.getLastRow() < 4) return;
+  var c = cols_(sh), used = Object.keys(c).map(function (k) { return c[k]; });
+  var c1 = e.range.getColumn(), c2 = e.range.getLastColumn();
+  if (!used.some(function (x) { return x >= c1 && x <= c2; })) return;
+  var base = base_(), list = Object.keys(base).map(function (k) { return base[k]; }).filter(function (t) { return Number(t.size) === size; });
+  var seen = JSON.parse(P.getProperty('SEEN') || '{}');
+  for (var r = Math.max(4, e.range.getRow()); r <= e.range.getLastRow(); r++) {
+    var v = sh.getRange(r, 1, 1, sh.getLastColumn()).getValues()[0];
+    var g = function (k) { return c[k] ? v[c[k] - 1] : null; };
+    var ser = String(g('ser') == null ? '' : g('ser')).trim(), ns = norm_(ser);
+    var b = list.filter(function (t) { return t.row === r && (norm_(t.serial) === ns || !t.serial); })[0]
+         || (ns ? list.filter(function (t) { return norm_(t.serial) === ns; })[0] : null);
+    if (!b) continue;
+    var path = COL + '/' + b.id;
+    var old = rpc_('qtc_get', {p_pass: pass_(), p_path: path}) || {};
+    var hd = g('hdmi') === true;
+    var doc = {
+      del: g('del') === true, inst: g('inst') === true, ddel: g('ddel') === true, dinst: g('dinst') === true,
+      hdmi: hd, hdel: c.hdel ? g('hdel') === true : hd,
+      dec: String(g('dec') == null ? '' : g('dec')).trim(), ser: ser || b.serial,
+      room: old.room || b.room, size: String(size), serial: ser || b.serial,
+      at: new Date().toISOString(), by: 'Sheet'
+    };
+    rpc_('qtc_put', {p_pass: pass_(), p_path: path, p_col: COL, p_data: doc});
+    seen[b.id] = doc.at + '|Sheet';
+  }
+  P.setProperty('SEEN', JSON.stringify(seen));
+}
