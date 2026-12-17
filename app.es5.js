@@ -2143,12 +2143,12 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
                       _y += 1;
                     });
                     noteLines(r).forEach(function (x) {
-                      return line('Notes: ' + x, 9, 0, 0.3);
+                      return line('Room Notes: ' + x, 9, 0, 0.3);
                     });
                     Object.keys(cms).filter(function (k) {
                       return cms[k].room === r.id && !cms[k].tv && !cms[k].done;
                     }).forEach(function (k) {
-                      return line('Notes: ' + cms[k].text, 9, 0, 0.3);
+                      return line('Room Notes: ' + cms[k].text, 9, 0, 0.3);
                     });
                     if (ps.length) {
                       cw = (W - 2 * M) / 4, iw = cw - 3, ih = iw * .75;
