@@ -1215,14 +1215,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       l1: 'Level 1',
       site: 'Site'
     };
-    box.innerHTML = ids.length ? ids.slice(0, 6).map(function (id) {
+    var off = ids.filter(function (id) {
+      return mapWhere(id) !== k;
+    });
+    box.innerHTML = !ids.length ? '<p class="small">No room matches</p>' : off.slice(0, 6).map(function (id) {
       var w = mapWhere(id);
       return "<button class=\"row\" data-mgo=\"".concat(esc(w + '|' + id), "\"><span class=\"nm\">").concat(esc(R[id] ? R[id].name : id), "</span><span class=\"pill").concat(w === k ? ' ok' : '', "\">").concat(w ? nm[w] : 'Not on map', "</span></button>");
-    }).join('') + (ids.length > 6 ? "<p class=\"small\">".concat(ids.length - 6, " more in Rooms</p>") : '') : '<p class="small">No room matches</p>';
-    if (center) {
-      var b = $('m-' + k).querySelector('.hs.hit');
-      if (b) mapCenter(k, b);
-    }
+    }).join('') + (off.length > 6 ? "<p class=\"small\">".concat(off.length - 6, " more in Rooms</p>") : '');
   };
   var needTxt = function needTxt(r) {
     return SZ.filter(function (s) {
@@ -3546,8 +3545,6 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (!w) return openRoom(id);
     setView(w);
     mapFind(false, id);
-    var b = $('m-' + w).querySelector('.hs.hit');
-    if (b) mapCenter(w, b);
   });
   document.querySelectorAll('[data-z]').forEach(function (b) {
     return b.onclick = function () {
