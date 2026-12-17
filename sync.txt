@@ -331,6 +331,11 @@ function front_(ss, base, seen) {
     if (d.by === 'Sheet') return;
     if (c.note && txt_(m.v[c.note - 1]) !== txt_(d.note) && !(first && !txt_(d.note))) { sh.getRange(m.row, c.note).setValue(d.note || ''); m.v[c.note - 1] = d.note || ''; n++; }
     if (c.done && cb_(m.v[c.done - 1]) !== !!d.ready) { sh.getRange(m.row, c.done).setValue(!!d.ready); m.v[c.done - 1] = !!d.ready; n++; }
+    // TV mix edited in the app goes into the size columns.
+    if (!first && d.need && !sameNeed_(need_(c, m.v), d.need)) {
+      c.plan.forEach(function (k) { var x = +d.need[c.psz[k]] || 0; sh.getRange(m.row, k).setValue(x || ''); m.v[k - 1] = x || ''; });
+      n++;
+    }
   });
   // Sheet wins: any room where the app still differs gets the sheet's values.
   map.forEach(function (m) {
